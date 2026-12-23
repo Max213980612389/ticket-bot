@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket Control Center</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #050a12; color: #f1f5f9; }
+    header {
+      background: #0b1424; border-bottom: 1px solid #1b2a44; padding: 16px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; color: #06b6d4; }
+    .brand span { font-size: 0.82rem; color: #94a3b8; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: #112038; color: #e2e8f0; border: 1px solid #1e3354; padding: 8px 14px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.84rem;
+    }
+    button:hover { border-color: #06b6d4; color: #06b6d4; }
+    button.active { background: #06b6d4; color: #04121d; border-color: #06b6d4; }
+    button.primary { background: linear-gradient(135deg, #06b6d4, #0284c7); color: #031018; border: none; }
+    button.danger { background: #3b1219; border-color: #7f1d1d; color: #fca5a5; }
+    button.sm { padding: 6px 10px; font-size: 0.78rem; }
+    main { max-width: 1220px; margin: 24px auto; padding: 0 20px; }
+    .card { background: #0b1424; border: 1px solid #1b2a44; border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+    h2 { margin: 0 0 14px; font-size: 1.08rem; color: #38bdf8; }
+    label { display: block; font-size: 0.78rem; color: #94a3b8; margin: 10px 0 5px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: #050a12; border: 1px solid #1b2a44; color: #f1f5f9;
+      padding: 9px 12px; border-radius: 8px; font-size: 0.88rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #06b6d4; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .stat-box { background: #070e1a; border: 1px solid #17263e; border-radius: 10px; padding: 14px; }
+    .stat-box .num { font-size: 1.45rem; font-weight: 800; color: #22d3ee; }
+    .stat-box .lbl { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
+    .toggle-row {
+      display: flex; align-items: center; gap: 10px; background: #070e1a; border: 1px solid #17263e;
+      padding: 10px 12px; border-radius: 8px; margin-top: 8px; font-size: 0.85rem; cursor: pointer;
+    }
+    .toggle-row input { width: auto; }
+    .embed-preview {
+      background: #2b2d31; border-left: 4px solid #06b6d4; border-radius: 6px; padding: 14px 16px;
+      margin-top: 12px; color: #dbdee1; font-size: 0.88rem;
+    }
+    .embed-preview h3 { margin: 0 0 6px; color: #fff; font-size: 1rem; }
+    .embed-preview .footer { margin-top: 10px; font-size: 0.74rem; color: #949ba4; }
+    .ticket-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: #070e1a; border: 1px solid #17263e; padding: 14px; border-radius: 10px; margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.73rem;
+      background: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .badge.warn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+    .cat-box {
+      background: #070e1a; border: 1px solid #1b2a44; border-radius: 10px; padding: 14px; margin-bottom: 12px;
+    }
+    .role-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+      background: #050a12; border: 1px solid #1b2a44; color: #cbd5e1; user-select: none;
+    }
+    .pill.selected { background: rgba(6, 182, 212, 0.2); border-color: #06b6d4; color: #22d3ee; }
+    .pill.admin-selected { background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fbbf24; }
+    .hidden { display: none; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f2942; border: 1px solid #06b6d4;
+      color: #e0f2fe; padding: 12px 18px; border-radius: 10px; display: none; z-index: 99;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal {
+      background: #0b1424; border: 1px solid #1b2a44; border-radius: 14px; max-width: 780px; width: 100%;
+      max-height: 85vh; display: flex; flex-direction: column; padding: 20px;
+    }
+    .transcript-log { overflow-y: auto; background: #050a12; border: 1px solid #1b2a44; border-radius: 8px; padding: 12px; margin-top: 10px; }
+    .msg-line { margin-bottom: 10px; font-size: 0.88rem; border-bottom: 1px solid #0f1b2e; padding-bottom: 8px; }
+    .code-chip { font-family: monospace; background: #050a12; border: 1px solid #1b2a44; padding: 2px 7px; border-radius: 5px; color: #22d3ee; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🎫 Ticket Control Center</h1>
+      <span id="serverLabel">Connecting to Discord...</span>
+    </div>
+    <div class="nav">
+      <button id="tab-open" class="active" onclick="switchTab('open')">📂 Open (<span id="openCount">0</span>)</button>
+      <button id="tab-panel" onclick="switchTab('panel')">🎛️ Panel &amp; Settings</button>
+      <button id="tab-transcripts" onclick="switchTab('transcripts')">📜 Transcripts (<span id="closedCount">0</span>)</button>
+      <button id="tab-blacklist" onclick="switchTab('blacklist')">⛔ Blacklist</button>
+      <button id="tab-logs" onclick="switchTab('logs')">📋 Logs</button>
+      <button id="tab-mod" onclick="switchTab('mod'); loadMembers()">🛡️ Moderation</button>
+      <button onclick="loadState()">🔄 Refresh</button>
+      <button class="danger" onclick="logout()">🔒 Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- OPEN TICKETS -->
+    <section id="view-open" class="card">
+      <h2>Active Support Tickets</h2>
+      <div id="openTicketsList">Loading tickets...</div>
+    </section>
+
+    <!-- PANEL & CONFIG -->
+    <section id="view-panel" class="hidden">
+      <div class="card">
+        <h2>🚀 Send Main Ticket Panel to Discord Channel</h2>
+        <div class="grid-2">
+          <div>
+            <label>Select Target Channel</label>
+            <select id="panelTargetChannel"></select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="primary" style="width:100%;" onclick="sendPanel()">Post Ticket Embed Now</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ Panel Embed, Style &amp; General Settings</h2>
+        <div class="grid-3">
+          <div>
+            <label>Panel Embed Title</label>
+            <input type="text" id="cfgTitle" oninput="updateEmbedPreview()" />
+          </div>
+          <div>
+            <label>Embed Accent Color (Hex)</label>
+            <input type="text" id="cfgColor" placeholder="#06b6d4" oninput="updateEmbedPreview()" />
+          </div>
+          <div>
+            <label>Panel Style</label>
+            <select id="cfgPanelStyle">
+              <option value="buttons">Buttons</option>
+              <option value="dropdown">Dropdown (Select Menu)</option>
+            </select>
+          </div>
+          <div>
+            <label>Embed Footer Text</label>
+            <input type="text" id="cfgFooter" oninput="updateEmbedPreview()" />
+          </div>
+          <div>
+            <label>Language</label>
+            <select id="cfgLanguage">
+              <option value="en">English (en)</option>
+              <option value="es">Español (es)</option>
+              <option value="fr">Français (fr)</option>
+              <option value="de">Deutsch (de)</option>
+              <option value="pt">Português (pt)</option>
+            </select>
+          </div>
+          <div>
+            <label>Text Command Prefix</label>
+            <input type="text" id="cfgPrefix" maxlength="3" placeholder="!" />
+          </div>
+        </div>
+        <label>Panel Embed Description</label>
+        <textarea id="cfgDesc" rows="3" oninput="updateEmbedPreview()"></textarea>
+
+        <div class="grid-2">
+          <div>
+            <label>Thumbnail URL (optional)</label>
+            <input type="text" id="cfgThumb" placeholder="https://..." />
+          </div>
+          <div>
+            <label>Banner Image URL (optional)</label>
+            <input type="text" id="cfgImage" placeholder="https://..." />
+          </div>
+        </div>
+
+        <div class="embed-preview" id="embedPreview">
+          <h3 id="prevTitle">🎫 Support &amp; Assistance Center</h3>
+          <div id="prevDesc"></div>
+          <div class="footer" id="prevFooter"></div>
+        </div>
+
+        <h2 style="margin-top:22px;">📂 Category Routing, Logs &amp; Limits</h2>
+        <div class="grid-3">
+          <div>
+            <label>Open Tickets Category</label>
+            <select id="cfgCategory"></select>
+          </div>
+          <div>
+            <label>Claimed Tickets Category</label>
+            <select id="cfgClaimedCat"></select>
+          </div>
+          <div>
+            <label>Closed Tickets Category</label>
+            <select id="cfgClosedCat"></select>
+          </div>
+          <div>
+            <label>Transcript Log Channel</label>
+            <select id="cfgTranscriptCh"></select>
+          </div>
+          <div>
+            <label>Ticket Event Log Channel</label>
+            <select id="cfgLogCh"></select>
+          </div>
+          <div>
+            <label>Who Can Close Tickets?</label>
+            <select id="cfgClosePerm">
+              <option value="anyone">Anyone in Ticket</option>
+              <option value="staff">Only Staff &amp; Admins</option>
+            </select>
+          </div>
+          <div>
+            <label>Max Open Per User</label>
+            <input type="number" id="cfgMaxOpen" min="1" max="10" />
+          </div>
+          <div>
+            <label>Global Max Open Tickets</label>
+            <input type="number" id="cfgMaxGlobal" min="1" max="500" />
+          </div>
+          <div>
+            <label>Autoclose Inactive (Hours, 0=Off)</label>
+            <input type="number" id="cfgAutoclose" min="0" max="720" />
+          </div>
+          <div>
+            <label>Autodelete Delay (Seconds)</label>
+            <input type="number" id="cfgAutodelete" min="0" max="300" />
+          </div>
+        </div>
+
+        <label>Public Base URL (for DM HTML transcript links, e.g. https://your-bot-domain.com)</label>
+        <input type="text" id="cfgPublicUrl" placeholder="Leave blank to use http://localhost:3001" />
+
+        <div class="grid-3" style="margin-top:8px;">
+          <label class="toggle-row"><input type="checkbox" id="cfgPingStaff" /> Auto-Ping Staff on Open</label>
+          <label class="toggle-row"><input type="checkbox" id="cfgDmHtml" /> DM Real .html + Protected Link</label>
+          <label class="toggle-row"><input type="checkbox" id="cfgDmTxt" /> DM .txt Transcript File</label>
+        </div>
+
+        <label style="margin-top:16px;color:#fbbf24;">🛡️ Admin Roles (Full control — can unclaim anyone's ticket &amp; blacklist)</label>
+        <div class="role-pills" id="adminRolesPicker"></div>
+
+        <label style="margin-top:14px;">👥 Normal Support Staff Roles</label>
+        <div class="role-pills" id="staffRolesPicker"></div>
+
+        <h2 style="margin-top:22px;">🔘 Ticket Categories &amp; Modal Questions</h2>
+        <div id="categoriesEditor"></div>
+        <div style="display:flex;gap:10px;margin-top:12px;">
+          <button onclick="addCategoryRow()">+ Add Category</button>
+          <button class="primary" onclick="saveConfiguration()">💾 Save Configuration</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSCRIPTS -->
+    <section id="view-transcripts" class="hidden">
+      <div class="card">
+        <h2>📊 Transcript Archive Stats</h2>
+        <div class="grid-3" id="transcriptStats"></div>
+      </div>
+      <div class="card">
+        <h2>📜 Closed Ticket Transcripts</h2>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <input type="text" id="trSearch" placeholder="Search ticket #, user, claimer, category..." oninput="renderTranscriptsList()" />
+          <select id="trCatFilter" onchange="renderTranscriptsList()"><option value="">All Categories</option></select>
+        </div>
+        <div id="closedTicketsList">No closed tickets yet.</div>
+      </div>
+    </section>
+
+    <!-- BLACKLIST -->
+    <section id="view-blacklist" class="hidden">
+      <div class="card">
+        <h2>⛔ Blacklist a User</h2>
+        <div class="grid-3">
+          <div>
+            <label>Discord User ID</label>
+            <input type="text" id="blUserId" placeholder="123456789012345678" />
+          </div>
+          <div>
+            <label>Reason</label>
+            <input type="text" id="blReason" placeholder="Spamming tickets" />
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="danger" style="width:100%;" onclick="addBlacklist()">Add to Blacklist</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Blacklisted Users</h2>
+        <div id="blacklistList">No blacklisted users.</div>
+      </div>
+    </section>
+
+    <!-- LOGS -->
+    <section id="view-logs" class="card hidden">
+      <h2>📋 Recent Ticket Event Logs</h2>
+      <div id="logsList">No events logged yet.</div>
+    </section>
+
+    <!-- REMOTE MODERATION -->
+    <section id="view-mod" class="hidden">
+      <div class="card">
+        <h2>🛡️ Remote Moderation</h2>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <input type="text" id="modSearch" placeholder="Search member name, tag, or user ID..." oninput="renderMembers()" />
+          <button onclick="loadMembers()">🔄 Reload Server Members</button>
+        </div>
+        <div id="membersList">Click "Moderation" or "Reload Server Members" to load members...</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-bg" id="transcriptModal" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h2 id="modalTitle" style="margin:0;">Transcript</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="sm" onclick="downloadCurrentHtml()">⬇ Download .html</button>
+          <button class="sm" onclick="downloadCurrentTxt()">⬇ Download .txt</button>
+          <button class="sm" onclick="copyShareInfo()">🔗 Copy Protected Link + Code</button>
+          <button class="sm" onclick="document.getElementById('transcriptModal').style.display='none'">✕ Close</button>
+        </div>
+      </div>
+      <div id="modalMeta" style="font-size:0.8rem;color:#94a3b8;margin-top:6px;"></div>
+      <div class="transcript-log" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modModal" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal" style="max-width:460px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="modModalTitle" style="margin:0;">Moderate Member</h2>
+        <button class="sm" onclick="document.getElementById('modModal').style.display='none'">✕ Close</button>
+      </div>
+      <div id="modModalUser" style="font-size:0.86rem;color:#94a3b8;margin:10px 0;"></div>
+      <label>Reason</label>
+      <textarea id="modReason" rows="3" placeholder="Enter reason (sent to user in DM)..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+        <button style="flex:1;background:#451a03;border-color:#d97706;color:#fcd34d;" onclick="submitModAction('warn')">⚠️ Warn</button>
+        <button style="flex:1;background:#431407;border-color:#ea580c;color:#fdba74;" onclick="submitModAction('kick')">👢 Kick</button>
+        <button class="danger" style="flex:1;" onclick="submitModAction('ban')">🔨 Ban</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let STATE = null;
+    let selectedAdminRoles = new Set();
+    let selectedStaffRoles = new Set();
+    let draftCategories = [];
+    let draftBlacklist = [];
+    let currentTranscript = null;
+    let MEMBERS = [];
+    let selectedModUser = null;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function notify(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3200);
+    }
+
+    function switchTab(tab) {
+      ['open', 'panel', 'transcripts', 'blacklist', 'logs', 'mod'].forEach(k => {
+        document.getElementById(`view-${k}`).classList.toggle('hidden', k !== tab);
+        document.getElementById(`tab-${k}`).classList.toggle('active', k === tab);
+      });
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.reload();
+    }
+
+    function updateEmbedPreview() {
+      const color = document.getElementById('cfgColor').value || '#06b6d4';
+      document.getElementById('embedPreview').style.borderLeftColor = color;
+      document.getElementById('prevTitle').textContent = document.getElementById('cfgTitle').value || 'Ticket Panel';
+      document.getElementById('prevDesc').textContent = document.getElementById('cfgDesc').value || '';
+      document.getElementById('prevFooter').textContent = document.getElementById('cfgFooter').value || '';
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/state');
+      if (!res.ok) return;
+      STATE = await res.json();
+
+      document.getElementById('serverLabel').textContent = `${STATE.guildName} • Logged in as ${STATE.botTag}`;
+      document.getElementById('openCount').textContent = STATE.openTickets.length;
+      document.getElementById('closedCount').textContent = STATE.closedTickets.length;
+
+      const openBox = document.getElementById('openTicketsList');
+      openBox.innerHTML = STATE.openTickets.length === 0
+        ? '<p style="color:#94a3b8;">No open tickets right now.</p>'
+        : STATE.openTickets.map(t => `
+          <div class="ticket-row">
+            <div>
+              <strong>#${esc(t.ticketNumber)} • #${esc(t.channelName)}</strong>
+              <span class="badge">${esc(t.categoryLabel)}</span>
+              <span class="badge warn">${esc(t.priority || 'Normal')}</span>
+              ${t.pinned ? '<span class="badge">📌 Pinned</span>' : ''}
+              <div style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">
+                Opened by <b>${esc(t.creatorTag)}</b> • Claimed by: <b>${esc(t.claimedByTag || 'Unclaimed')}</b> • ${new Date(t.createdAt).toLocaleString()}
+              </div>
+            </div>
+            <button class="danger" onclick="closeTicket('${esc(t.channelId)}', '${esc(t.ticketNumber)}')">🔒 Close &amp; Archive</button>
+          </div>
+        `).join('');
+
+      const chOptions = STATE.textChannels.map(c => `<option value="${esc(c.id)}">#${esc(c.name)} (${esc(c.category)})</option>`).join('');
+      const catOptions = `<option value="">-- None / Top of Server --</option>` + STATE.categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+
+      document.getElementById('panelTargetChannel').innerHTML = chOptions;
+      document.getElementById('cfgTranscriptCh').innerHTML = `<option value="">-- None --</option>` + chOptions;
+      document.getElementById('cfgLogCh').innerHTML = `<option value="">-- None --</option>` + chOptions;
+      document.getElementById('cfgCategory').innerHTML = catOptions;
+      document.getElementById('cfgClaimedCat').innerHTML = catOptions;
+      document.getElementById('cfgClosedCat').innerHTML = catOptions;
+
+      const cfg = STATE.config;
+      document.getElementById('cfgTitle').value = cfg.panelTitle || '';
+      document.getElementById('cfgColor').value = cfg.panelColor || '#06b6d4';
+      document.getElementById('cfgPanelStyle').value = cfg.panelStyle === 'dropdown' ? 'dropdown' : 'buttons';
+      document.getElementById('cfgFooter').value = cfg.panelFooter || '';
+      document.getElementById('cfgLanguage').value = cfg.language || 'en';
+      document.getElementById('cfgPrefix').value = cfg.prefix || '!';
+      document.getElementById('cfgDesc').value = cfg.panelDescription || '';
+      document.getElementById('cfgThumb').value = cfg.panelThumbnail || '';
+      document.getElementById('cfgImage').value = cfg.panelImage || '';
+      document.getElementById('cfgCategory').value = cfg.ticketCategoryId || '';
+      document.getElementById('cfgClaimedCat').value = cfg.claimedCategoryId || '';
+      document.getElementById('cfgClosedCat').value = cfg.closedCategoryId || '';
+      document.getElementById('cfgTranscriptCh').value = cfg.transcriptChannelId || '';
+      document.getElementById('cfgLogCh').value = cfg.logChannelId || '';
+      document.getElementById('cfgClosePerm').value = cfg.closePermission === 'staff' ? 'staff' : 'anyone';
+      document.getElementById('cfgMaxOpen').value = cfg.maxOpenPerUser || 2;
+      document.getElementById('cfgMaxGlobal').value = cfg.maxOpenGlobal || 50;
+      document.getElementById('cfgAutoclose').value = cfg.autocloseHours || 0;
+      document.getElementById('cfgAutodelete').value = cfg.autodeleteSeconds ?? 5;
+      document.getElementById('cfgPublicUrl').value = cfg.publicBaseUrl || '';
+      document.getElementById('cfgPingStaff').checked = cfg.pingStaffOnOpen !== false;
+      document.getElementById('cfgDmHtml').checked = cfg.dmHtmlTranscript !== false;
+      document.getElementById('cfgDmTxt').checked = cfg.dmTxtTranscript !== false;
+      updateEmbedPreview();
+
+      selectedAdminRoles = new Set(cfg.adminRoleIds || []);
+      selectedStaffRoles = new Set(cfg.staffRoleIds || []);
+      renderAdminRolePills();
+      renderStaffRolePills();
+
+      draftCategories = JSON.parse(JSON.stringify(cfg.categories || []));
+      renderCategoriesEditor();
+
+      draftBlacklist = JSON.parse(JSON.stringify(cfg.blacklist || []));
+      renderBlacklist();
+
+      const totalMsgs = STATE.closedTickets.reduce((s, t) => s + (t.messageCount || 0), 0);
+      const avgMsgs = STATE.closedTickets.length ? Math.round(totalMsgs / STATE.closedTickets.length) : 0;
+      document.getElementById('transcriptStats').innerHTML = `
+        <div class="stat-box"><div class="num">${STATE.closedTickets.length}</div><div class="lbl">Archived Transcripts</div></div>
+        <div class="stat-box"><div class="num">${totalMsgs}</div><div class="lbl">Total Messages Logged</div></div>
+        <div class="stat-box"><div class="num">${avgMsgs}</div><div class="lbl">Avg Messages / Ticket</div></div>
+      `;
+
+      const uniqCats = Array.from(new Set(STATE.closedTickets.map(t => t.categoryLabel).filter(Boolean)));
+      document.getElementById('trCatFilter').innerHTML = `<option value="">All Categories</option>` +
+        uniqCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+
+      renderTranscriptsList();
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const box = document.getElementById('logsList');
+      const logs = STATE?.logs || [];
+      box.innerHTML = logs.length === 0
+        ? '<p style="color:#94a3b8;">No events logged yet.</p>'
+        : logs.map(l => `
+          <div class="ticket-row">
+            <div>
+              <strong>${esc(l.action)}</strong>
+              <span class="badge">${esc(l.actorTag || 'System')}</span>
+              <div style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">${esc(l.details)} • ${new Date(l.at).toLocaleString()}</div>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    function renderBlacklist() {
+      const box = document.getElementById('blacklistList');
+      box.innerHTML = draftBlacklist.length === 0
+        ? '<p style="color:#94a3b8;">No blacklisted users.</p>'
+        : draftBlacklist.map((b, i) => `
+          <div class="ticket-row">
+            <div>
+              <strong>${esc(b.tag || b.userId)}</strong> <span class="code-chip">${esc(b.userId)}</span>
+              <div style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">Reason: ${esc(b.reason || 'No reason')} • Added by ${esc(b.addedBy || 'Dashboard')}</div>
+            </div>
+            <button class="sm danger" onclick="removeBlacklist(${i})">Remove</button>
+          </div>
+        `).join('');
+    }
+
+    async function addBlacklist() {
+      const userId = document.getElementById('blUserId').value.trim();
+      const reason = document.getElementById('blReason').value.trim() || 'No reason provided';
+      if (!userId) return notify('❌ Enter a Discord User ID.');
+      draftBlacklist = draftBlacklist.filter(b => b.userId !== userId);
+      draftBlacklist.push({ userId, reason, addedBy: 'Dashboard', addedAt: new Date().toISOString() });
+      document.getElementById('blUserId').value = '';
+      document.getElementById('blReason').value = '';
+      await saveConfiguration();
+    }
+
+    async function removeBlacklist(i) {
+      draftBlacklist.splice(i, 1);
+      await saveConfiguration();
+    }
+
+    function renderTranscriptsList() {
+      const q = (document.getElementById('trSearch')?.value || '').toLowerCase();
+      const cat = document.getElementById('trCatFilter')?.value || '';
+      const list = (STATE?.closedTickets || []).filter(t => {
+        if (cat && t.categoryLabel !== cat) return false;
+        if (!q) return true;
+        return `${t.ticketNumber} ${t.creatorTag} ${t.closedByTag} ${t.claimedByTag || ''} ${t.categoryLabel}`.toLowerCase().includes(q);
+      });
+
+      const closedBox = document.getElementById('closedTicketsList');
+      closedBox.innerHTML = list.length === 0
+        ? '<p style="color:#94a3b8;">No matching transcripts found.</p>'
+        : list.map(t => {
+          const ageDays = (Date.now() - new Date(t.closedAt).getTime()) / (1000 * 60 * 60 * 24);
+          const canReopen = ageDays <= 20;
+          return `
+            <div class="ticket-row">
+              <div>
+                <strong>Ticket #${esc(t.ticketNumber)}</strong>
+                <span class="badge">${esc(t.categoryLabel)}</span>
+                ${t.passcode ? `<span class="code-chip" title="6-Digit Passcode">PIN: ${esc(t.passcode)}</span>` : ''}
+                <div style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">
+                  User: <b>${esc(t.creatorTag)}</b> • Claimed: <b>${esc(t.claimedByTag || 'Unclaimed')}</b> • Closed by: <b>${esc(t.closedByTag)}</b> • ${esc(t.messageCount)} msgs • ${new Date(t.closedAt).toLocaleString()}
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${canReopen ? `<button class="sm" onclick="reopenTicket('${esc(t.ticketNumber)}')">🔄 Reopen</button>` : ''}
+                <button class="sm" onclick="viewTranscript('${esc(t.ticketNumber)}')">📄 Read</button>
+                ${t.shareUrl ? `<a href="${esc(t.shareUrl)}" target="_blank"><button class="sm" type="button">🌐 Open HTML</button></a>` : ''}
+                <button class="sm danger" onclick="deleteTranscript('${esc(t.ticketNumber)}')">🗑</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function renderAdminRolePills() {
+      document.getElementById('adminRolesPicker').innerHTML = STATE.roles.map(r => `
+        <div class="pill ${selectedAdminRoles.has(r.id) ? 'admin-selected' : ''}" onclick="toggleAdminRole('${esc(r.id)}')">@${esc(r.name)}</div>
+      `).join('');
+    }
+    function toggleAdminRole(id) {
+      if (selectedAdminRoles.has(id)) selectedAdminRoles.delete(id);
+      else selectedAdminRoles.add(id);
+      renderAdminRolePills();
+    }
+
+    function renderStaffRolePills() {
+      document.getElementById('staffRolesPicker').innerHTML = STATE.roles.map(r => `
+        <div class="pill ${selectedStaffRoles.has(r.id) ? 'selected' : ''}" onclick="toggleStaffRole('${esc(r.id)}')">@${esc(r.name)}</div>
+      `).join('');
+    }
+    function toggleStaffRole(id) {
+      if (selectedStaffRoles.has(id)) selectedStaffRoles.delete(id);
+      else selectedStaffRoles.add(id);
+      renderStaffRolePills();
+    }
+
+    function renderCategoriesEditor() {
+      document.getElementById('categoriesEditor').innerHTML = draftCategories.map((c, i) => `
+        <div class="cat-box">
+          <div class="grid-3">
+            <div>
+              <label>Button / Option Label</label>
+              <input value="${esc(c.label)}" onchange="draftCategories[${i}].label=this.value" />
+            </div>
+            <div>
+              <label>Emoji</label>
+              <input value="${esc(c.emoji)}" onchange="draftCategories[${i}].emoji=this.value" />
+            </div>
+            <div>
+              <label>Button Color</label>
+              <select onchange="draftCategories[${i}].style=this.value">
+                <option value="Primary" ${c.style==='Primary'?'selected':''}>Blurple (Primary)</option>
+                <option value="Success" ${c.style==='Success'?'selected':''}>Green (Success)</option>
+                <option value="Danger" ${c.style==='Danger'?'selected':''}>Red (Danger)</option>
+                <option value="Secondary" ${c.style==='Secondary'?'selected':''}>Grey (Secondary)</option>
+              </select>
+            </div>
+          </div>
+          <label>Welcome Message Inside New Ticket</label>
+          <input value="${esc(c.welcomeMessage)}" onchange="draftCategories[${i}].welcomeMessage=this.value" />
+          <label class="toggle-row">
+            <input type="checkbox" ${c.modalEnabled ? 'checked' : ''} onchange="draftCategories[${i}].modalEnabled=this.checked" />
+            Ask Pre-Ticket Modal Questions (one per line below, max 5)
+          </label>
+          <textarea rows="2" placeholder="Question 1&#10;Question 2" onchange="draftCategories[${i}].modalQuestions=this.value.split('\\n').map(s=>s.trim()).filter(Boolean).slice(0,5)">${esc((c.modalQuestions || []).join('\n'))}</textarea>
+          <button class="danger sm" style="margin-top:10px;" onclick="draftCategories.splice(${i},1);renderCategoriesEditor()">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function addCategoryRow() {
+      draftCategories.push({ id: `cat_${Date.now()}`, label: 'New Category', emoji: '🎫', style: 'Primary', welcomeMessage: 'Please explain how we can help!', modalEnabled: false, modalQuestions: [] });
+      renderCategoriesEditor();
+    }
+
+    async function saveConfiguration() {
+      const payload = {
+        panelTitle: document.getElementById('cfgTitle').value,
+        panelColor: document.getElementById('cfgColor').value,
+        panelStyle: document.getElementById('cfgPanelStyle').value,
+        panelFooter: document.getElementById('cfgFooter').value,
+        language: document.getElementById('cfgLanguage').value,
+        prefix: document.getElementById('cfgPrefix').value,
+        panelDescription: document.getElementById('cfgDesc').value,
+        panelThumbnail: document.getElementById('cfgThumb').value,
+        panelImage: document.getElementById('cfgImage').value,
+        ticketCategoryId: document.getElementById('cfgCategory').value,
+        claimedCategoryId: document.getElementById('cfgClaimedCat').value,
+        closedCategoryId: document.getElementById('cfgClosedCat').value,
+        transcriptChannelId: document.getElementById('cfgTranscriptCh').value,
+        logChannelId: document.getElementById('cfgLogCh').value,
+        closePermission: document.getElementById('cfgClosePerm').value,
+        maxOpenPerUser: document.getElementById('cfgMaxOpen').value,
+        maxOpenGlobal: document.getElementById('cfgMaxGlobal').value,
+        autocloseHours: document.getElementById('cfgAutoclose').value,
+        autodeleteSeconds: document.getElementById('cfgAutodelete').value,
+        publicBaseUrl: document.getElementById('cfgPublicUrl').value,
+        pingStaffOnOpen: document.getElementById('cfgPingStaff').checked,
+        dmHtmlTranscript: document.getElementById('cfgDmHtml').checked,
+        dmTxtTranscript: document.getElementById('cfgDmTxt').checked,
+        adminRoleIds: Array.from(selectedAdminRoles),
+        staffRoleIds: Array.from(selectedStaffRoles),
+        categories: draftCategories,
+        blacklist: draftBlacklist
+      };
+      const res = await fetch('/api/config', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        notify(data.panelEdited ? '✅ Settings saved & Discord panel updated!' : '✅ Settings saved!');
+        loadState();
+      }
+    }
+
+    async function sendPanel() {
+      const channelId = document.getElementById('panelTargetChannel').value;
+      const res = await fetch('/api/panel/send', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channelId })
+      });
+      const data = await res.json();
+      notify(res.ok ? '✅ Ticket panel posted to Discord!' : `❌ ${data.error}`);
+    }
+
+    async function closeTicket(channelId, num) {
+      if (!confirm(`Close Ticket #${num} and archive transcript?`)) return;
+      const res = await fetch(`/api/tickets/${channelId}/close`, { method: 'POST' });
+      if (res.ok) { notify(`🔒 Ticket #${num} closed & archived.`); setTimeout(loadState, 1500); }
+    }
+
+    async function reopenTicket(num) {
+      if (!confirm(`Reopen Ticket #${num} in Discord?`)) return;
+      const res = await fetch(`/api/tickets/reopen/${num}`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) { notify(`🔄 Ticket #${num} reopened!`); loadState(); }
+      else notify(`❌ ${data.error}`);
+    }
+
+    async function viewTranscript(num) {
+      const res = await fetch(`/api/transcripts/${num}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      currentTranscript = data;
+      document.getElementById('modalTitle').textContent = `Transcript #${data.ticketNumber} (${data.creatorTag})`;
+      document.getElementById('modalMeta').innerHTML = data.shareUrl
+        ? `Protected URL: <span class="code-chip">${esc(data.shareUrl)}</span> • 6-Digit Passcode: <span class="code-chip">${esc(data.passcode)}</span>`
+        : '';
+      document.getElementById('modalBody').innerHTML = (data.messages || []).map(m => `
+        <div class="msg-line">
+          <strong style="color:#38bdf8;">${esc(m.authorTag)}</strong>
+          <span style="color:#64748b;font-size:0.76rem;"> ${new Date(m.timestamp).toLocaleString()}</span>
+          <div style="margin-top:3px;white-space:pre-wrap;">${esc(m.content || '')}</div>
+        </div>
+      `).join('');
+      document.getElementById('transcriptModal').style.display = 'flex';
+    }
+
+    function downloadCurrentTxt() {
+      if (!currentTranscript) return;
+      const lines = (currentTranscript.messages || []).map(m => `[${new Date(m.timestamp).toLocaleString()}] ${m.authorTag}: ${m.content || ''}`).join('\n');
+      const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `transcript-${currentTranscript.ticketNumber}.txt`;
+      a.click();
+    }
+
+    function downloadCurrentHtml() {
+      if (!currentTranscript) return;
+      const t = currentTranscript;
+      const msgs = (t.messages || []).map(m => `
+        <div style="border-bottom:1px solid #162338;padding:12px 0;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <strong style="color:#38bdf8;">${esc(m.authorTag)}</strong>
+            <span style="font-size:0.76rem;color:#64748b;">${new Date(m.timestamp).toLocaleString()}</span>
+          </div>
+          <div style="white-space:pre-wrap;color:#e2e8f0;font-size:0.9rem;">${esc(m.content || '')}</div>
+        </div>
+      `).join('');
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Transcript #${esc(t.ticketNumber)}</title></head>
+<body style="margin:0;background:#050a12;color:#f1f5f9;font-family:system-ui,sans-serif;padding:24px;">
+  <div style="max-width:860px;margin:0 auto;">
+    <div style="background:#0b1424;border:1px solid #1b2a44;border-radius:14px;padding:20px;margin-bottom:18px;">
+      <h1 style="margin:0 0 8px;color:#06b6d4;">Ticket #${esc(t.ticketNumber)} Transcript</h1>
+      <div style="font-size:0.85rem;color:#94a3b8;">Category: <b>${esc(t.categoryLabel)}</b> • Opened by: <b>${esc(t.creatorTag)}</b> • Closed by: <b>${esc(t.closedByTag)}</b> • Messages: <b>${esc(t.messageCount)}</b></div>
+    </div>
+    <div style="background:#0b1424;border:1px solid #1b2a44;border-radius:14px;padding:16px 20px;">${msgs}</div>
+  </div>
+</body></html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `transcript-${t.ticketNumber}.html`;
+      a.click();
+    }
+
+    function copyShareInfo() {
+      if (!currentTranscript?.shareUrl) return notify('No share link for this transcript.');
+      const text = `Link: ${currentTranscript.shareUrl}\nPasscode: ${currentTranscript.passcode}`;
+      navigator.clipboard.writeText(text).then(() => notify('✅ Copied protected link & 6-digit passcode!'));
+    }
+
+    async function deleteTranscript(num) {
+      if (!confirm(`Permanently delete transcript #${num}?`)) return;
+      const res = await fetch(`/api/transcripts/${num}`, { method: 'DELETE' });
+      if (res.ok) { notify(`🗑 Deleted transcript #${num}.`); loadState(); }
+    }
+
+    async function loadMembers() {
+      const box = document.getElementById('membersList');
+      box.innerHTML = '<p style="color:#94a3b8;">Loading server members...</p>';
+      const res = await fetch('/api/members');
+      if (!res.ok) {
+        box.innerHTML = '<p style="color:#fca5a5;">Failed to load members.</p>';
+        return;
+      }
+      const data = await res.json();
+      MEMBERS = data.members || [];
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const q = (document.getElementById('modSearch')?.value || '').toLowerCase();
+      const filtered = MEMBERS.filter(m =>
+        !q || `${m.displayName} ${m.tag} ${m.id}`.toLowerCase().includes(q)
+      );
+      const box = document.getElementById('membersList');
+      box.innerHTML = filtered.length === 0
+        ? '<p style="color:#94a3b8;">No matching members found.</p>'
+        : filtered.map(m => `
+          <div class="ticket-row" style="cursor:pointer;" onclick="openModModal('${esc(m.id)}')">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <img src="${esc(m.avatar)}" style="width:36px;height:36px;border-radius:50%;" />
+              <div>
+                <strong>${esc(m.displayName)}</strong> <span style="color:#94a3b8;font-size:0.82rem;">(${esc(m.tag)})</span>
+                <div style="font-size:0.78rem;color:#64748b;">ID: ${esc(m.id)}${m.roles.length ? ' • ' + esc(m.roles.slice(0, 3).join(', ')) : ''}</div>
+              </div>
+            </div>
+            <button class="sm" type="button">Moderate</button>
+          </div>
+        `).join('');
+    }
+
+    function openModModal(userId) {
+      const m = MEMBERS.find(x => x.id === userId);
+      if (!m) return;
+      selectedModUser = m;
+      document.getElementById('modModalTitle').textContent = `Moderate ${m.displayName}`;
+      document.getElementById('modModalUser').innerHTML = `User: <b>${esc(m.tag)}</b> • ID: <span class="code-chip">${esc(m.id)}</span>`;
+      document.getElementById('modReason').value = '';
+      document.getElementById('modModal').style.display = 'flex';
+    }
+
+    async function submitModAction(action) {
+      if (!selectedModUser) return;
+      const reason = document.getElementById('modReason').value.trim() || 'No reason provided';
+      if (!confirm(`${action.toUpperCase()} ${selectedModUser.tag}?\nReason: ${reason}`)) return;
+
+      const res = await fetch('/api/moderate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: selectedModUser.id, action, reason })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        notify(`✅ ${data.message}`);
+        document.getElementById('modModal').style.display = 'none';
+        if (action === 'kick' || action === 'ban') loadMembers();
+      } else {
+        notify(`❌ ${data.error}`);
+      }
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
