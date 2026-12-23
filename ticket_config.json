@@ -1,0 +1,64 @@
+{
+  "language": "en",
+  "prefix": "!",
+  "panelTitle": "🎫 Support & Assistance Center",
+  "panelDescription": "Need help, want to report an issue, or inquire about an alliance? Click a button below to open a private ticket with our staff team.",
+  "panelColor": "#06b6d4",
+  "panelFooter": "Private Support System • One click to open a ticket",
+  "panelThumbnail": "",
+  "panelImage": "",
+  "panelStyle": "dropdown",
+  "panelChannelId": "1560039815276134422",
+  "panelMessageId": "1585125358351556630",
+  "subPanels": [],
+  "ticketCategoryId": "",
+  "claimedCategoryId": "",
+  "closedCategoryId": "",
+  "transcriptChannelId": "",
+  "logChannelId": "",
+  "adminRoleIds": [
+    "1569105940370825368"
+  ],
+  "staffRoleIds": [
+    "1569105940370825368"
+  ],
+  "closePermission": "anyone",
+  "maxOpenPerUser": 2,
+  "maxOpenGlobal": 50,
+  "autocloseHours": 0,
+  "autodeleteSeconds": 5,
+  "pingStaffOnOpen": true,
+  "dmHtmlTranscript": true,
+  "dmTxtTranscript": true,
+  "publicBaseUrl": "",
+  "blacklist": [],
+  "categories": [
+    {
+      "id": "general",
+      "label": "General Support",
+      "emoji": "💬",
+      "style": "Primary",
+      "welcomeMessage": "Please describe your question or issue in detail so a staff member can assist you.",
+      "modalEnabled": false,
+      "modalQuestions": []
+    },
+    {
+      "id": "report",
+      "label": "Staff / Player Report",
+      "emoji": "🚨",
+      "style": "Danger",
+      "welcomeMessage": "Please provide usernames, dates, and screenshots/proof of the incident.",
+      "modalEnabled": false,
+      "modalQuestions": []
+    },
+    {
+      "id": "alliance",
+      "label": "Partnership / Alliance",
+      "emoji": "🤝",
+      "style": "Success",
+      "welcomeMessage": "Share your group/server link, member count, and representative details.",
+      "modalEnabled": false,
+      "modalQuestions": []
+    }
+  ]
+}

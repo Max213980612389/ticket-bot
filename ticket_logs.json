@@ -1,0 +1,51 @@
+[
+  {
+    "id": 1797993800387,
+    "action": "Ticket Created",
+    "details": "Ticket **#0006** (Partnership / Alliance) opened by golddoggo9866. in <#1585125632369758289>",
+    "actorTag": "golddoggo9866.",
+    "at": "2026-12-23T02:43:20.387Z"
+  },
+  {
+    "id": 1797993686484,
+    "action": "Ticket Closed",
+    "details": "Ticket **#0005** (Staff / Player Report) closed by Staff Web Dashboard (2 msgs)",
+    "actorTag": "Staff Web Dashboard",
+    "at": "2026-12-23T02:41:26.484Z"
+  },
+  {
+    "id": 1797993637689,
+    "action": "Ticket Created",
+    "details": "Ticket **#0005** (Staff / Player Report) opened by golddoggo9866. in <#1585124950031863978>",
+    "actorTag": "golddoggo9866.",
+    "at": "2026-12-23T02:40:37.689Z"
+  },
+  {
+    "id": 1797651286145,
+    "action": "Ticket Closed",
+    "details": "Ticket **#0004** (Staff / Player Report) closed by golddoggo9866. (2 msgs)",
+    "actorTag": "golddoggo9866.",
+    "at": "2026-12-19T03:34:46.145Z"
+  },
+  {
+    "id": 1797651263901,
+    "action": "Ticket Claimed",
+    "details": "Ticket #0004 claimed by golddoggo9866.",
+    "actorTag": "golddoggo9866.",
+    "at": "2026-12-19T03:34:23.901Z"
+  },
+  {
+    "id": 1797651260254,
+    "action": "Ticket Created",
+    "details": "Ticket **#0004** (Staff / Player Report) opened by golddoggo9866. in <#1583688908947071171>",
+    "actorTag": "golddoggo9866.",
+    "at": "2026-12-19T03:34:20.254Z"
+  },
+  {
+    "id": 1797650777636,
+    "action": "Ticket Closed",
+    "details": "Ticket **#0003** (Partnership / Alliance) closed by golddoggo9866. (2 msgs)",
+    "actorTag": "golddoggo9866.",
+    "at": "2026-12-19T03:26:17.636Z"
+  }
+]

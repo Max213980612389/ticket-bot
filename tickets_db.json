@@ -1,0 +1,239 @@
+{
+  "counter": 6,
+  "open": {
+    "1585125632369758289": {
+      "ticketNumber": "0006",
+      "channelId": "1585125632369758289",
+      "channelName": "ticket-0006-golddoggo9866",
+      "creatorId": "1341132123159007414",
+      "creatorTag": "golddoggo9866.",
+      "categoryId": "alliance",
+      "categoryLabel": "Partnership / Alliance",
+      "claimedById": null,
+      "claimedByTag": null,
+      "priority": "Normal",
+      "pinned": false,
+      "addedUserIds": [],
+      "notes": [],
+      "modalAnswers": [],
+      "controlMessageId": "1585125633665662988",
+      "lastActivityAt": "2026-12-23T02:43:20.386Z",
+      "createdAt": "2026-12-23T02:43:20.386Z"
+    }
+  },
+  "closed": [
+    {
+      "ticketNumber": "0005",
+      "channelId": "1585124950031863978",
+      "channelName": "ticket-0005-golddoggo9866",
+      "creatorId": "1341132123159007414",
+      "creatorTag": "golddoggo9866.",
+      "categoryId": "report",
+      "categoryLabel": "Staff / Player Report",
+      "claimedById": null,
+      "claimedByTag": null,
+      "priority": "Low",
+      "pinned": false,
+      "addedUserIds": [],
+      "notes": [],
+      "modalAnswers": [],
+      "controlMessageId": "1585124951323705588",
+      "lastActivityAt": "2026-12-23T02:41:01.166Z",
+      "createdAt": "2026-12-23T02:40:37.688Z",
+      "closedByTag": "Staff Web Dashboard",
+      "closedAt": "2026-12-23T02:41:25.592Z",
+      "messageCount": 2,
+      "messages": [
+        {
+          "id": "1585124951323705588",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "<@1341132123159007414>",
+          "attachments": [],
+          "timestamp": "2026-12-23T02:40:38.593Z"
+        },
+        {
+          "id": "1585125050208751740",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "**Staff (dashboard):** hi",
+          "attachments": [],
+          "timestamp": "2026-12-23T02:41:02.169Z"
+        }
+      ],
+      "shareToken": "3a8ddd7f254e05984c1e47bcf6da163dfe335a5dc91b9b2b8229ef7f7443c5a3",
+      "passcode": "915780",
+      "shareUrl": "http://localhost:3001/t/3a8ddd7f254e05984c1e47bcf6da163dfe335a5dc91b9b2b8229ef7f7443c5a3"
+    },
+    {
+      "ticketNumber": "0004",
+      "channelId": "1583688908947071171",
+      "channelName": "ticket-0004-golddoggo9866",
+      "creatorId": "1341132123159007414",
+      "creatorTag": "golddoggo9866.",
+      "categoryId": "report",
+      "categoryLabel": "Staff / Player Report",
+      "claimedById": "1341132123159007414",
+      "claimedByTag": "golddoggo9866.",
+      "priority": "Normal",
+      "pinned": true,
+      "addedUserIds": [],
+      "notes": [],
+      "modalAnswers": [],
+      "controlMessageId": "1583688911643742319",
+      "lastActivityAt": "2026-12-19T03:34:20.253Z",
+      "createdAt": "2026-12-19T03:34:20.253Z",
+      "closedByTag": "golddoggo9866.",
+      "closedAt": "2026-12-19T03:34:45.218Z",
+      "messageCount": 2,
+      "messages": [
+        {
+          "id": "1583688911643742319",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "<@1341132123159007414>",
+          "attachments": [],
+          "timestamp": "2026-12-19T03:34:20.053Z"
+        },
+        {
+          "id": "1583688928387530766",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "✋ <@1341132123159007414> claimed this ticket",
+          "attachments": [],
+          "timestamp": "2026-12-19T03:34:24.045Z"
+        }
+      ],
+      "shareToken": "6c28648667ad527d8f8db3b2abeb4c3cf0d1480e4de3a472108d040b881bdcb2",
+      "passcode": "966126",
+      "shareUrl": "http://localhost:3001/t/6c28648667ad527d8f8db3b2abeb4c3cf0d1480e4de3a472108d040b881bdcb2"
+    },
+    {
+      "ticketNumber": "0003",
+      "channelId": "1583631788549472337",
+      "channelName": "ticket-0003-golddoggo9866",
+      "creatorId": "1341132123159007414",
+      "creatorTag": "golddoggo9866.",
+      "categoryId": "alliance",
+      "categoryLabel": "Partnership / Alliance",
+      "claimedById": "1341132123159007414",
+      "claimedByTag": "golddoggo9866.",
+      "priority": "Normal",
+      "addedUserIds": [],
+      "notes": [],
+      "controlMessageId": "1583631790466404352",
+      "createdAt": "2026-12-18T23:47:21.661Z",
+      "closedByTag": "golddoggo9866.",
+      "closedAt": "2026-12-19T03:26:16.445Z",
+      "messageCount": 2,
+      "messages": [
+        {
+          "id": "1583631790466404352",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "<@1341132123159007414>",
+          "attachments": [],
+          "timestamp": "2026-12-18T23:47:21.303Z"
+        },
+        {
+          "id": "1583631813530619944",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "✋ <@1341132123159007414> claimed this ticket. Only the claimer, ticket creator, and `/add`ed users can talk now.",
+          "attachments": [],
+          "timestamp": "2026-12-18T23:47:26.802Z"
+        }
+      ],
+      "shareToken": "5c405d43a3e876a1a1721b5bd89ffc50b402cd7ea2f99224a3e6975aa057f07d",
+      "passcode": "140801",
+      "shareUrl": "http://localhost:3001/t/5c405d43a3e876a1a1721b5bd89ffc50b402cd7ea2f99224a3e6975aa057f07d"
+    },
+    {
+      "ticketNumber": "0002",
+      "channelId": "1583630766464835614",
+      "channelName": "ticket-0002-golddoggo9866",
+      "creatorId": "1341132123159007414",
+      "creatorTag": "golddoggo9866.",
+      "categoryId": "alliance",
+      "categoryLabel": "Partnership / Alliance",
+      "claimedById": "1341132123159007414",
+      "claimedByTag": "golddoggo9866.",
+      "priority": "Normal",
+      "addedUserIds": [],
+      "notes": [],
+      "controlMessageId": "1583630767685247076",
+      "createdAt": "2026-12-18T23:43:17.955Z",
+      "closedByTag": "golddoggo9866.",
+      "closedAt": "2026-12-18T23:47:00.572Z",
+      "messageCount": 3,
+      "messages": [
+        {
+          "id": "1583630767685247076",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "❌ add is not defined",
+          "attachments": [],
+          "timestamp": "2026-12-18T23:43:17.453Z"
+        },
+        {
+          "id": "1583631615253414005",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "↩️ <@1341132123159007414> unclaimed this ticket. All staff can talk again.",
+          "attachments": [],
+          "timestamp": "2026-12-18T23:46:39.529Z"
+        },
+        {
+          "id": "1583631639337115731",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "✋ <@1341132123159007414> claimed this ticket. Only the claimer, ticket creator, and `/add`ed users can talk now.",
+          "attachments": [],
+          "timestamp": "2026-12-18T23:46:45.271Z"
+        }
+      ],
+      "shareToken": "73d4d84c3f768c3a65cec6b6f5d644e6001c8540efd6c4b59e31b5dac2351c83",
+      "passcode": "480616",
+      "shareUrl": "http://localhost:3001/t/73d4d84c3f768c3a65cec6b6f5d644e6001c8540efd6c4b59e31b5dac2351c83"
+    },
+    {
+      "ticketNumber": "0001",
+      "channelId": "1583627345141436510",
+      "channelName": "ticket-0001-golddoggo9866",
+      "creatorId": "1341132123159007414",
+      "creatorTag": "golddoggo9866.",
+      "categoryId": "alliance",
+      "categoryLabel": "Partnership / Alliance",
+      "claimedById": null,
+      "claimedByTag": null,
+      "controlMessageId": "1583627346169172130",
+      "createdAt": "2026-12-18T23:29:41.964Z",
+      "closedByTag": "Staff Web Dashboard",
+      "closedAt": "2026-12-18T23:34:25.881Z",
+      "messageCount": 1,
+      "messages": [
+        {
+          "id": "1583627346169172130",
+          "authorTag": "Cappuccino Support V2#0877",
+          "authorId": "1580024109054689292",
+          "bot": true,
+          "content": "<@1341132123159007414>",
+          "attachments": [],
+          "timestamp": "2026-12-18T23:29:41.700Z"
+        }
+      ],
+      "shareToken": "86821763007fb0701c8f0445e86e4003195cd5e07df8f382611cdedf7b6ad614",
+      "passcode": "216324",
+      "shareUrl": "http://localhost:3001/t/86821763007fb0701c8f0445e86e4003195cd5e07df8f382611cdedf7b6ad614"
+    }
+  ]
+}
