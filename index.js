@@ -291,6 +291,7 @@ app.post('/t/:token', (req, res) => {
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'tickets2026';
 const activeSessions = new Set();
+require('./google')(app, activeSessions);
 
 function parseCookies(req) {
   const list = {};
@@ -347,7 +348,7 @@ const LOGIN_HTML = `<!DOCTYPE html>
 </head>
 <body>
   <div class="card">
-    <h1>🎫 Ticket Control Center</h1>
+    <h1>Ticket desk</h1>
     <p>Sign in to manage support tickets, panels, and transcripts.</p>
     <form onsubmit="handleLogin(event)">
       <label>Username</label>

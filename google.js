@@ -11,7 +11,7 @@ const CONFIG = {
   clientId: '944594297201-mgrisskulh76knmrb35ukvldagmk3ult.apps.googleusercontent.com',
 
   // Who can log in. Example: ['you@gmail.com', 'friend@gmail.com']
-  allowedEmails: [],
+  allowedEmails: ['max@escapetsunamifordevelopers.com'],
 
   // Do NOT paste the secret here. Add GOOGLE_CLIENT_SECRET in Render > Environment.
   clientSecret: process.env.GOOGLE_CLIENT_SECRET
