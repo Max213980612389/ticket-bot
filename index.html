@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ticket desk</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+- { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #050a12; color: #f1f5f9; }
     header {
       background: #0b1424; border-bottom: 1px solid #1b2a44; padding: 16px 24px;
@@ -837,6 +837,71 @@
 
     loadState();
   </script>
-<script src="live.js"></script>
+<script>
+(() => {
+  const el = (tag, css, text = '') => Object.assign(document.createElement(tag), { style: css, textContent: text });
+  const list = el('div', 'display:flex;flex-direction:column;gap:8px');
+  const title = el('h2', 'margin-top:18px', 'Click a ticket to chat');
+  const box = el('div', 'height:45vh;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #2a3040;padding:12px');
+  const input = el('input', 'margin-top:8px');
+  input.placeholder = 'Type a reply and press Enter';
+  input.disabled = true;
+  document.getElementById('openTicketsList').style.display = 'none';
+  document.getElementById('view-open').append(list, title, box, input);
+  let current = null;
+
+  const add = m => {
+    const row = el('div', 'margin-bottom:12px');
+    row.append(el('b', '', m.author), el('div', '', m.text));
+    for (const f of m.files) row.append(Object.assign(el('a', 'display:block;color:#8b9cff', f.name), { href: f.url, target: '_blank' }));
+    box.append(row);
+    box.scrollTop = box.scrollHeight;
+  };
+
+  const open = async t => {
+    current = t.channelId;
+    title.textContent = 'Chat: #' + t.ticketNumber + ' ' + t.creatorTag;
+    input.disabled = false;
+    box.textContent = 'Loading...';
+    const res = await fetch('/api/tickets/' + current + '/messages');
+    if (current !== t.channelId) return;
+    box.textContent = res.ok ? '' : 'Could not load messages (error ' + res.status + ')';
+    if (res.ok) (await res.json()).forEach(add);
+  };
+
+  input.onkeydown = async e => {
+    const text = input.value.trim();
+    if (e.key !== 'Enter' || !text || !current) return;
+    input.value = '';
+    const res = await fetch('/api/tickets/' + current + '/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    if (!res.ok) { input.value = text; notify('Message did not send'); }
+  };
+
+  const live = new EventSource('/api/live');
+  live.addEventListener('tickets', e => {
+    const tickets = JSON.parse(e.data);
+    document.getElementById('openCount').textContent = tickets.length;
+    list.textContent = tickets.length ? '' : 'No open tickets.';
+    for (const t of tickets) {
+      const button = el('button', 'text-align:left', '#' + t.ticketNumber + '  ' + t.creatorTag);
+      button.onclick = () => open(t);
+      list.append(button);
+    }
+    if (current && !tickets.some(t => t.channelId === current)) {
+      current = null;
+      input.disabled = true;
+      box.textContent = 'This ticket was closed.';
+    }
+  });
+  live.addEventListener('message', e => {
+    const m = JSON.parse(e.data);
+    if (m.channelId === current) add(m);
+  });
+})();
+</script>
 </body>
 </html>
