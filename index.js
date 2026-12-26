@@ -211,58 +211,51 @@ function renderPublicTranscriptGate(token, errorMsg = '') {
 }
 
 function renderPublicTranscriptView(record) {
-  const msgsHtml = (record.messages || []).map(m => {
-    const atts = (m.attachments || []).map(u => `<div style="margin-top:6px;"><a href="${escHtml(u)}" target="_blank" style="color:#38bdf8;font-size:0.82rem;">📎 ${escHtml(u)}</a></div>`).join('');
-    return `
-      <div class="msg">
-        <div class="msg-head">
-          <span class="author">${escHtml(m.authorTag)}${m.bot ? ' <span class="bot-tag">BOT</span>' : ''}</span>
-          <span class="time">${new Date(m.timestamp).toLocaleString()}</span>
-        </div>
-        <div class="content">${escHtml(m.content || '')}</div>
-        ${atts}
-      </div>`;
-  }).join('');
+  const clean = tag => String(tag || 'Unknown').replace(/#\d{1,4}$/, '');
+  const names = { [record.creatorId]: record.creatorTag };
+  (record.messages || []).forEach(m => { names[m.authorId] = m.authorTag; });
+  const text = value => escHtml(String(value || '')
+    .replace(/<@&\d+>/g, '@staff')
+    .replace(/<@!?(\d+)>/g, (_, id) => '@' + clean(names[id] || 'user')));
+
+  const rows = (record.messages || []).map(m => `
+    <div class="msg">
+      <b>${escHtml(clean(m.authorTag))}</b>${m.bot ? ' <small>bot</small>' : ''}
+      <time datetime="${escHtml(m.timestamp)}">${escHtml(m.timestamp)}</time>
+      <p>${text(m.content)}</p>
+      ${(m.attachments || []).map(u => `<a href="${escHtml(u)}" target="_blank" rel="noopener">${escHtml(u.split('/').pop().split('?')[0])}</a>`).join('<br>')}
+    </div>`).join('');
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Transcript #${escHtml(record.ticketNumber)}</title>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #050a12; color: #f1f5f9; padding: 24px 16px; }
-    .wrap { max-width: 860px; margin: 0 auto; }
-    .header { background: #0b1424; border: 1px solid #1b2a44; border-radius: 14px; padding: 20px; margin-bottom: 18px; }
-    h1 { margin: 0 0 10px; font-size: 1.35rem; color: #06b6d4; }
-    .meta { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 0.85rem; color: #94a3b8; }
-    .meta b { color: #e2e8f0; }
-    .log { background: #0b1424; border: 1px solid #1b2a44; border-radius: 14px; padding: 16px 20px; }
-    .msg { border-bottom: 1px solid #162338; padding: 12px 0; }
-    .msg:last-child { border-bottom: none; }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
-    .author { font-weight: 700; color: #38bdf8; font-size: 0.92rem; }
-    .bot-tag { background: #5865f2; color: #fff; font-size: 0.65rem; padding: 2px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle; }
-    .time { font-size: 0.76rem; color: #64748b; }
-    .content { white-space: pre-wrap; font-size: 0.9rem; line-height: 1.45; color: #e2e8f0; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket ${escHtml(record.ticketNumber)}</title>
+<style>
+  body { margin:0; padding:32px 16px; background:#313338; color:#dbdee1; font:15px/1.45 "Segoe UI", Arial, sans-serif; }
+  main { max-width:720px; margin:0 auto; }
+  h1 { font-size:20px; color:#fff; margin:0 0 4px; }
+  header { border-bottom:1px solid #4e5058; padding-bottom:14px; margin-bottom:18px; color:#949ba4; }
+  .msg { margin-bottom:16px; }
+  b { color:#fff; }
+  small, time { color:#949ba4; font-size:12px; margin-left:6px; }
+  p { margin:2px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  a { color:#00a8fc; }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="header">
-      <h1>📜 Ticket #${escHtml(record.ticketNumber)} Transcript</h1>
-      <div class="meta">
-        <span>Category: <b>${escHtml(record.categoryLabel)}</b></span>
-        <span>Opened By: <b>${escHtml(record.creatorTag)}</b></span>
-        <span>Claimed By: <b>${escHtml(record.claimedByTag || 'Unclaimed')}</b></span>
-        <span>Closed By: <b>${escHtml(record.closedByTag)}</b></span>
-        <span>Priority: <b>${escHtml(record.priority || 'Normal')}</b></span>
-        <span>Messages: <b>${escHtml(record.messageCount)}</b></span>
-      </div>
-    </div>
-    <div class="log">${msgsHtml || '<p style="color:#94a3b8;">No messages recorded.</p>'}</div>
-  </div>
+<main>
+  <header>
+    <h1>Ticket ${escHtml(record.ticketNumber)}: ${escHtml(record.categoryLabel)}</h1>
+    Opened by ${escHtml(clean(record.creatorTag))}. Closed by ${escHtml(clean(record.closedByTag))}.
+    ${record.claimedByTag ? 'Handled by ' + escHtml(clean(record.claimedByTag)) + '.' : ''}
+  </header>
+  ${rows || '<p>No messages.</p>'}
+</main>
+<script>
+  document.querySelectorAll('time').forEach(t => t.textContent = new Date(t.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }));
+</script>
 </body>
 </html>`;
 }
@@ -727,7 +720,7 @@ async function fetchTranscriptMessages(channel) {
     authorTag: m.author?.tag || 'Unknown',
     authorId: m.author?.id || '0',
     bot: Boolean(m.author?.bot),
-    content: m.content || (m.embeds?.length ? '[Embed]' : ''),
+    content: [m.content, ...m.embeds.map(e => [e.title, e.description, ...(e.fields || []).map(f => f.name + ': ' + f.value)].filter(Boolean).join('\n'))].filter(Boolean).join('\n'),
     attachments: Array.from(m.attachments.values()).map(a => a.url),
     timestamp: m.createdAt.toISOString()
   }));
