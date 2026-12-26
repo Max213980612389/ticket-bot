@@ -268,6 +268,33 @@ function renderPublicTranscriptView(record) {
   <h2>Conversation</h2>
   ${chat || '<p>No messages were sent.</p>'}
 </main>
+<style>
+  #themeBtn { position:fixed; top:12px; right:12px; width:36px; height:36px; border-radius:50%; border:1px solid #ccc; background:#fff; color:#222; font-size:18px; cursor:pointer; }
+  body.dark { background:#1e1f22; color:#dbdee1; }
+  body.dark main { background:#2b2d31; border-color:#3f4147; }
+  body.dark h2 { border-color:#3f4147; }
+  body.dark .info span, body.dark time, body.dark .note { color:#949ba4; }
+  body.dark a { color:#4ab3ff; }
+  body.dark #themeBtn { background:#2b2d31; color:#fff; border-color:#4e5058; }
+</style>
+<button id="themeBtn" type="button" aria-label="Switch light or dark mode"></button>
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn');
+    function apply(dark) {
+      document.body.classList.toggle('dark', dark);
+      btn.textContent = String.fromCharCode(dark ? 9728 : 9790);
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) {}
+    apply(saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+    btn.onclick = function () {
+      var dark = !document.body.classList.contains('dark');
+      apply(dark);
+      try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    };
+  })();
+</script>
 <script>
   document.querySelectorAll('time').forEach(t => t.textContent = new Date(t.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }));
 </script>
