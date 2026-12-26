@@ -267,6 +267,7 @@ function renderPublicTranscriptView(record) {
 </html>`;
 }
 
+require('./discord-login')({ app, getClient: () => client, getTicketsDb, isStaffMember, render: renderPublicTranscriptView });
 app.use('/t', express.urlencoded({ extended: false }));
 
 app.get('/t/:token', (req, res) => {
@@ -811,8 +812,7 @@ async function closeAndArchiveTicket(guild, channel, closedByTag) {
     const files = [];
     if (cfg.dmHtmlTranscript !== false) {
       dmEmbed.addFields(
-        { name: '🌐 HTML Transcript Link', value: shareUrl, inline: false },
-        { name: '🔑 6-Digit Passcode', value: `\`${passcode}\``, inline: false }
+        { name: '🌐 HTML Transcript Link', value: shareUrl, inline: false }
       );
     }
     if (cfg.dmTxtTranscript !== false) {
