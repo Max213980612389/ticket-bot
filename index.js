@@ -1,4 +1,4 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -745,7 +745,7 @@ async function closeAndArchiveTicket(guild, channel, closedByTag) {
   const formattedMessages = await fetchTranscriptMessages(channel);
   const shareToken = crypto.randomBytes(32).toString('hex');
   const passcode = String(crypto.randomInt(100000, 1000000));
-  const baseUrl = (cfg.publicBaseUrl || `http://localhost:${process.env.PORT || 3001}`).replace(/\/+$/, '');
+  const baseUrl = (cfg.publicBaseUrl && !cfg.publicBaseUrl.includes('localhost') ? cfg.publicBaseUrl : process.env.RENDER_EXTERNAL_URL || 'https://ticket-bot-k68a.onrender.com').replace(/\/+$/, '');
   const shareUrl = `${baseUrl}/t/${shareToken}`;
 
   const textTranscript = [
@@ -874,35 +874,69 @@ client.on(Events.MessageCreate, async (message) => {
     return message.channel.send(`↩️ <@${message.author.id}> unclaimed this ticket`);
   }
 });
+// Autoclose: warn the opener first, close later
+async function checkAutoclose() {
+  const hours = Number(getConfig().autocloseHours) || 0;
+  const guild = client.guilds.cache.get(process.env.GUILD_ID);
+  if (hours <= 0 || !client.isReady() || !guild) return;
+  const wait = hours * 60 * 60 * 1000;
 
-// Autoclose interval (checks every 5 minutes)
-setInterval(async () => {
-  try {
-    const cfg = getConfig();
-    const hours = Number(cfg.autocloseHours) || 0;
-    if (hours <= 0 || !client.isReady()) return;
-
-    const guild = client.guilds.cache.get(process.env.GUILD_ID);
-    if (!guild) return;
-
+  for (const { channelId } of Object.values(getTicketsDb().open)) {
     const db = getTicketsDb();
-    const cutoff = Date.now() - hours * 60 * 60 * 1000;
-    for (const t of Object.values(db.open)) {
-      if (t.pinned) continue;
-      const last = new Date(t.lastActivityAt || t.createdAt).getTime();
-      if (last < cutoff) {
-        const ch = guild.channels.cache.get(t.channelId);
-        if (ch) {
-          await closeAndArchiveTicket(guild, ch, `Autoclose (${hours}h inactive)`).catch(() => {});
-        }
-      }
+    const t = db.open[channelId];
+    const channel = guild.channels.cache.get(channelId);
+    if (!t || !channel || t.pinned) continue;
+
+    const last = new Date(t.lastActivityAt || t.createdAt).getTime();
+    if (t.warnedAt && last > t.warnedAt) { delete t.warnedAt; saveTicketsDb(db); }
+
+    if (t.warnedAt) {
+      if (Date.now() - t.warnedAt >= wait) await closeAndArchiveTicket(guild, channel, 'Autoclose (no reply)');
+    } else if (Date.now() - last >= wait) {
+      const closesAt = Math.floor((Date.now() + wait) / 1000);
+      await channel.send({
+        content: `<@${t.creatorId}>`,
+        embeds: [new EmbedBuilder()
+          .setTitle('Still need help?')
+          .setDescription(`This ticket has been quiet for ${hours} hour(s). Keep it open or close it.\n\nIf nobody replies, it closes <t:${closesAt}:R>.`)
+          .setColor(0xf59e0b)],
+        components: [new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId('ticket_keep').setLabel('Keep open').setStyle(ButtonStyle.Success),
+          new ButtonBuilder().setCustomId('ticket_autoclose_now').setLabel('Close ticket').setStyle(ButtonStyle.Danger)
+        )]
+      });
+      const fresh = getTicketsDb();
+      if (fresh.open[channelId]) { fresh.open[channelId].warnedAt = Date.now(); saveTicketsDb(fresh); }
     }
-  } catch (e) {}
-}, 5 * 60 * 1000);
+  }
+}
+setInterval(() => checkAutoclose().catch(console.error), 5 * 60 * 1000);
+
+client.on(Events.InteractionCreate, async i => {
+  if (!i.isButton() || !['ticket_keep', 'ticket_autoclose_now'].includes(i.customId)) return;
+  const db = getTicketsDb();
+  const t = db.open[i.channel.id];
+  if (!t) return i.reply({ content: 'Ticket not found.', ephemeral: true });
+  if (i.user.id !== t.creatorId && !isStaffMember(i.member)) {
+    return i.reply({ content: 'Only the ticket opener or staff can use this.', ephemeral: true });
+  }
+  if (i.customId === 'ticket_keep') {
+    delete t.warnedAt;
+    t.lastActivityAt = new Date().toISOString();
+    saveTicketsDb(db);
+    return i.update({ content: 'Keeping this ticket open.', embeds: [], components: [] });
+  }
+  if (getConfig().closePermission === 'staff' && !isStaffMember(i.member)) {
+    return i.reply({ content: 'Only staff can close tickets.', ephemeral: true });
+  }
+  await i.update({ content: 'Closing...', embeds: [], components: [] });
+  await closeAndArchiveTicket(i.guild, i.channel, i.user.tag);
+});
 
 // ==================== 34 Slash Commands ====================
 client.once(Events.ClientReady, async () => {
   console.log(`Ticket Bot logged in as ${client.user.tag}`);
+  console.log('GUILD_ID:', JSON.stringify(process.env.GUILD_ID), 'Bot is in:', client.guilds.cache.map(g => g.name + ' ' + g.id));
   const guild = client.guilds.cache.get(process.env.GUILD_ID);
   if (!guild) return;
   await guild.channels.fetch();
@@ -941,7 +975,7 @@ client.once(Events.ClientReady, async () => {
     new SlashCommandBuilder().setName('ping').setDescription('Check bot latency'),
     new SlashCommandBuilder().setName('help').setDescription('Show all available ticket commands'),
     new SlashCommandBuilder()
-      .setName('ban')
+      .setName('realban')
       .setDescription('Ban a user from the server and DM them the reason')
       .setDefaultMemberPermissions(PermissionsBitField.Flags.BanMembers)
       .addUserOption(o => o.setName('user').setDescription('User to ban').setRequired(true))
@@ -953,6 +987,7 @@ client.once(Events.ClientReady, async () => {
       .setDefaultMemberPermissions(PermissionsBitField.Flags.ModerateMembers)
       .addUserOption(o => o.setName('user').setDescription('User to warn').setRequired(true))
       .addStringOption(o => o.setName('reason').setDescription('Reason for the warning').setRequired(true))
+  , new SlashCommandBuilder().setName('ban').setDescription('Joke ban, does not actually ban').setDefaultMemberPermissions(PermissionsBitField.Flags.ModerateMembers).addUserOption(o => o.setName('user').setDescription('Victim').setRequired(true))
   ].map(c => c.toJSON());
 
   const rest = new REST({ version: '10' }).setToken(process.env.BOT_TOKEN);
@@ -1012,6 +1047,38 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const cmd = interaction.commandName;
       const cfg = getConfig();
       const db = getTicketsDb();
+
+      if (cmd === 'ban') {
+        const u = interaction.options.getUser('user', true);
+        const reasons = [
+          'Typed "hi" with no follow-up plan. Investigators are still shaken.',
+          'CRIMES AGAINST CONVERSATION. The evidence was too boring to review twice.',
+          'Caught in possession of zero good jokes with intent to share them.',
+          'Their messages were being used to put the other bots to sleep.',
+          'Said "wait I have a funny story". They did not.',
+          'Excessive yapping in a no-yapping zone. Third offence today.'
+        ];
+        const reason = reasons[Math.floor(Math.random() * reasons.length)];
+        return interaction.reply({ content: `🔨 **${u.username} has been banned from the server.**\n**Reason:** ${reason}\n-# jk, nobody was actually banned`, allowedMentions: { parse: [] } });
+      }
+
+      if (cmd === 'roast') {
+        const u = interaction.options.getUser('user');
+        const lines = [
+          'YOU. Yes, you. Whatever you were about to type, DON\'T. We\'ve all been through enough.',
+          'You have the confidence of a main character and the screen time of a background chair.',
+          'I checked your vibe and it came back "please try again later".',
+          'Your best idea is still loading, and the progress bar is moving backwards.',
+          'SCIENTISTS ARE BAFFLED. How can one person say so much and contribute so little?',
+          'You\'re like a group chat notification at 3am: unwanted, loud, and somehow still going.',
+          'If overthinking burned calories you still wouldn\'t lose any, because there\'s no thinking.',
+          'You bring a lot to the table. Mostly crumbs.',
+          'Your Wi-Fi has stronger signals of intelligent life.',
+          'I\'d roast you harder, but the fire department asked me to leave something for next time.'
+        ];
+        const line = lines[Math.floor(Math.random() * lines.length)];
+        return interaction.reply({ content: u ? `<@${u.id}> ${line}` : line, allowedMentions: { users: u ? [u.id] : [] } });
+      }
 
       if (cmd === 'ping') return interaction.reply({ content: `🏓 Pong! **${client.ws.ping}ms**`, ephemeral: true });
       if (cmd === 'help') return interaction.reply({ content: '🎫 **34 Slash Commands Ready:** `/panel`, `/add`, `/remove`, `/transfer`, `/claim`, `/unclaim`, `/forceunclaim`, `/close`, `/forceclose`, `/delete`, `/pin`, `/unpin`, `/rename`, `/topic`, `/move`, `/changetype`, `/priority`, `/alert`, `/note`, `/notes`, `/transcript`, `/ticketinfo`, `/userinfo`, `/blacklist`, `/unblacklist`, `/blacklisted`, `/autoclose`, `/stats`, `/staffstats`, `/leaderboard`, `/ban`, `/warn`, `/ping`, `/help`', ephemeral: true });
@@ -1095,7 +1162,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         return interaction.reply({ content: `⏰ Autoclose set to **${cfg.autocloseHours} hour(s)** (0 = disabled).` });
       }
 
-      if (cmd === 'ban') {
+      if (cmd === 'realban') {
         if (!interaction.member.permissions.has(PermissionsBitField.Flags.BanMembers)) {
           return interaction.reply({ content: '❌ You need **Ban Members** permission to use this command.', ephemeral: true });
         }
@@ -1639,7 +1706,31 @@ app.get('/api/members', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+app.get('/api/bans', async (req, res) => {
+  const guild = client.guilds.cache.get(process.env.GUILD_ID);
+  if (!guild) return res.status(503).json({ error: 'Guild not ready' });
+  try {
+    const bans = await guild.bans.fetch();
+    res.json({ bans: bans.map(b => ({ id: b.user.id, tag: b.user.tag, reason: b.reason || 'No reason' })) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
+app.post('/api/unban', async (req, res) => {
+  const guild = client.guilds.cache.get(process.env.GUILD_ID);
+  if (!guild) return res.status(503).json({ error: 'Guild not ready' });
+  const { userId } = req.body || {};
+  if (!/^\d{17,20}$/.test(userId || '')) return res.status(400).json({ error: 'Invalid user ID.' });
+  try {
+    const user = await guild.bans.remove(userId, 'Unbanned by Staff Web Dashboard');
+    const name = user?.tag || userId;
+    addTicketLog('User Unbanned', `${name} (${userId}) unbanned from dashboard.`, 'Staff Web Dashboard');
+    res.json({ message: `Unbanned ${name}.` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 app.post('/api/moderate', async (req, res) => {
   const guild = client.guilds.cache.get(process.env.GUILD_ID);
   if (!guild) return res.status(503).json({ error: 'Guild not ready' });
@@ -1721,3 +1812,8 @@ client.on('error', (err) => console.error('Discord client error:', err));
 process.on('unhandledRejection', (err) => console.error('Unhandled rejection:', err));
 
 client.login(process.env.BOT_TOKEN);
+
+
+
+
+
