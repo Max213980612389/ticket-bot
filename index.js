@@ -780,7 +780,7 @@ async function closeAndArchiveTicket(guild, channel, closedByTag) {
   const formattedMessages = await fetchTranscriptMessages(channel);
   const shareToken = crypto.randomBytes(32).toString('hex');
   const passcode = String(crypto.randomInt(100000, 1000000));
-  const baseUrl = (cfg.publicBaseUrl && !cfg.publicBaseUrl.includes('localhost') ? cfg.publicBaseUrl : process.env.RENDER_EXTERNAL_URL || 'https://ticket-bot-k68a.onrender.com').replace(/\/+$/, '');
+  const baseUrl = (cfg.publicBaseUrl && !cfg.publicBaseUrl.includes('localhost') ? cfg.publicBaseUrl : 'https://cappuccinocafe.net').replace(/\/+$/, '');
   const shareUrl = `${baseUrl}/t/${shareToken}`;
 
   const textTranscript = [
