@@ -1,6 +1,6 @@
 ﻿const crypto = require('crypto');
 const CLIENT_ID = '1580024109054689292';
-const SITE = (process.env.RENDER_EXTERNAL_URL || 'https://ticket-bot-k68a.onrender.com').replace(/\/+$/, '');
+const SITE = ('https://tickets.cappuccinocafe.net').replace(/\/+$/, '');
 const REDIRECT = SITE + '/auth/discord/callback';
 
 module.exports = ({ app, getClient, getTicketsDb, isStaffMember, render }) => {

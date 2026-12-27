@@ -5,7 +5,7 @@ const crypto = require('crypto');
 // =====================================================
 const CONFIG = {
   // Your website, with no / at the end
-  website: 'https://ticket-bot-k68a.onrender.com',
+  website: 'https://tickets.cappuccinocafe.net',
 
   // From Google Cloud. Paste it between the quotes.
   clientId: '944594297201-mgrisskulh76knmrb35ukvldagmk3ult.apps.googleusercontent.com',
