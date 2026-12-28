@@ -1,7 +1,7 @@
-﻿const { Events, ChannelType } = require('discord.js');
+﻿const { Events, ChannelType, EmbedBuilder } = require('discord.js');
 
 module.exports = ({ app, client, getConfig, saveConfig }) => {
-  const fresh = () => ({ channelId: '', current: 0, lastUserId: '', best: 0, failed: [] });
+  const fresh = () => ({ channelId: '', current: 0, lastUserId: '', best: 0, failed: [], rulesMessageId: '' });
   const load = () => ({ ...fresh(), ...getConfig().counting });
   const store = counting => saveConfig({ ...getConfig(), counting });
 
@@ -42,14 +42,31 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
   app.post('/api/counting', (req, res) => {
     const channelId = String(req.body.channelId || '');
     const c = load();
-    if (channelId !== c.channelId) store({ ...fresh(), channelId, failed: c.failed.length ? c.failed : [] });
+    if (channelId !== c.channelId) store({ ...fresh(), channelId, failed: c.failed });
     res.json({ ok: true });
+  });
+
+  app.post('/api/counting/rules', async (req, res) => {
+    try {
+      const text = String(req.body.text || '').trim().slice(0, 4000);
+      const channel = client.channels.cache.get(load().channelId);
+      if (!channel) throw new Error('Save a counting channel first');
+      if (!text) throw new Error('Write the rules first');
+
+      const sent = await channel.send({ embeds: [new EmbedBuilder().setTitle('Counting rules').setDescription(text).setColor(0x8a5a3b)] });
+      const oldId = load().rulesMessageId;
+      store({ ...load(), rulesMessageId: sent.id });
+      if (oldId) await channel.messages.unpin(oldId).catch(() => {});
+      const pinned = await sent.pin().then(() => true).catch(() => false);
+      res.json({ pinned });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
   });
 
   app.post('/api/counting/unlock', async (req, res) => {
     try {
-      const c = load();
-      const channel = client.channels.cache.get(c.channelId);
+      const channel = client.channels.cache.get(load().channelId);
       if (!channel) throw new Error('Pick a counting channel first');
       await channel.permissionOverwrites.edit(String(req.body.userId), { SendMessages: null });
       store({ ...load(), failed: load().failed.filter(f => f.id !== req.body.userId) });

@@ -906,9 +906,18 @@
 <script>
 (() => {
   const panel = document.getElementById('view-panel');
-  panel.insertAdjacentHTML('beforeend', '<div class="card"><h2>Counting channel</h2><select id="countCh"></select><button id="countSave" class="primary" style="margin-top:10px">Save channel</button><p id="countInfo"></p><div id="countFailed"></div></div>');
+  panel.insertAdjacentHTML('beforeend', '<div class="card"><h2>Counting channel</h2><select id="countCh"></select><button id="countSave" class="primary" style="margin-top:10px">Save channel</button><p id="countInfo"></p><div id="countFailed"></div><label>Rules message</label><textarea id="countRules" rows="6"></textarea><label>Preview</label><div class="embed-preview" style="border-left-color:#8a5a3b"><h3>Counting rules</h3><div id="countPreview" style="white-space:pre-wrap"></div></div><button id="countSend" class="primary" style="margin-top:10px">Send and pin</button></div>');
   const get = id => document.getElementById(id);
   const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  get('countRules').value = [
+    'Count up one number at a time, starting at 1.',
+    'You cannot count twice in a row.',
+    'If you send the wrong number, the count restarts and you are blocked from sending messages in this channel.'
+  ].join('\n');
+  const preview = () => { get('countPreview').textContent = get('countRules').value; };
+  get('countRules').oninput = preview;
+  preview();
+
   async function show() {
     const res = await fetch('/api/counting');
     if (!res.ok) { get('countInfo').textContent = 'The bot is not connected to your server yet.'; return; }
@@ -919,6 +928,13 @@
     get('countFailed').innerHTML = c.failed.map(f => '<div class="ticket-row">' + esc(f.tag) + '<button class="sm" data-id="' + esc(f.id) + '">Let them back in</button></div>').join('');
   }
   get('countSave').onclick = async () => { await post('/api/counting', { channelId: get('countCh').value }); notify('Saved'); show(); };
+  get('countSend').onclick = async () => {
+    get('countSend').disabled = true;
+    const res = await post('/api/counting/rules', { text: get('countRules').value });
+    const data = await res.json();
+    notify(!res.ok ? data.error : data.pinned ? 'Sent and pinned' : 'Sent, but the bot could not pin it');
+    get('countSend').disabled = false;
+  };
   get('countFailed').onclick = async e => {
     if (!e.target.dataset.id) return;
     const res = await post('/api/counting/unlock', { userId: e.target.dataset.id });
