@@ -911,7 +911,7 @@
   const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   get('countRules').value = [
     'Count up one number at a time, starting at 1.',
-    'You cannot count twice in a row.',
+    'You can send one number every minute.',
     'If you send the wrong number, the count restarts and you are blocked from sending messages in this channel.'
   ].join('\n');
   const preview = () => { get('countPreview').textContent = get('countRules').value; };
@@ -939,6 +939,29 @@
     if (!e.target.dataset.id) return;
     const res = await post('/api/counting/unlock', { userId: e.target.dataset.id });
     notify(res.ok ? 'Unlocked' : 'Could not unlock'); show();
+  };
+  get('tab-panel').addEventListener('click', show);
+})();
+</script>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  get('view-panel').insertAdjacentHTML('beforeend', '<div class="card"><h2>Ticket rules</h2><div id="xParents"></div><label>Max Open Per User counts</label><select id="xMode"><option value="total">All tickets together</option><option value="category">Each ticket type separately</option></select><label class="toggle-row"><input type="checkbox" id="xPaused"> Pause new tickets</label><label>Minutes to wait between tickets (0 = off)</label><input type="number" id="xWait" min="0"><label>Minimum Discord account age in days (0 = off)</label><input type="number" id="xAge" min="0"><button id="xSave" class="primary" style="margin-top:10px">Save ticket rules</button></div>');
+  async function show() {
+    if (!STATE) return;
+    const x = await (await fetch('/api/extra-settings')).json();
+    get('xParents').innerHTML = STATE.config.categories.map(c => '<label>' + esc(c.label) + ' tickets open in</label><select data-type="' + esc(c.id) + '"><option value="">Default open category</option>' + STATE.categories.map(d => '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>').join('') + '</select>').join('');
+    get('xParents').querySelectorAll('select').forEach(s => s.value = (x.categoryParents || {})[s.dataset.type] || '');
+    get('xMode').value = x.limitMode || 'total';
+    get('xPaused').checked = !!x.paused;
+    get('xWait').value = x.cooldownMinutes || 0;
+    get('xAge').value = x.minAccountDays || 0;
+  }
+  get('xSave').onclick = async () => {
+    const categoryParents = {};
+    get('xParents').querySelectorAll('select').forEach(s => categoryParents[s.dataset.type] = s.value);
+    const res = await fetch('/api/extra-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ categoryParents, limitMode: get('xMode').value, paused: get('xPaused').checked, cooldownMinutes: get('xWait').value, minAccountDays: get('xAge').value }) });
+    notify(res.ok ? 'Ticket rules saved' : 'Could not save');
   };
   get('tab-panel').addEventListener('click', show);
 })();
