@@ -1874,7 +1874,8 @@ app.listen(process.env.PORT || 3001, () => {
 client.on('error', (err) => console.error('Discord client error:', err));
 process.on('unhandledRejection', (err) => console.error('Unhandled rejection:', err));
 
-client.login(process.env.BOT_TOKEN);
+if (process.env.RENDER || process.env.RUN_LOCAL) client.login(process.env.BOT_TOKEN);
+else console.log('Not logging in to Discord here, the bot runs on Render.');
 
 
 
