@@ -911,7 +911,7 @@
   const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   get('countRules').value = [
     'Count up one number at a time, starting at 1.',
-    'You can send one number every minute.',
+    'You can only send one number, then someone else has to go.',
     'If you send the wrong number, the count restarts and you are blocked from sending messages in this channel.'
   ].join('\n');
   const preview = () => { get('countPreview').textContent = get('countRules').value; };
