@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ticket desk</title>
   <style>
-- { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #050a12; color: #f1f5f9; }
     header {
       background: #0b1424; border-bottom: 1px solid #1b2a44; padding: 16px 24px;
@@ -901,6 +901,30 @@
     const m = JSON.parse(e.data);
     if (m.channelId === current) add(m);
   });
+})();
+</script>
+<script>
+(() => {
+  const panel = document.getElementById('view-panel');
+  panel.insertAdjacentHTML('beforeend', '<div class="card"><h2>Counting channel</h2><select id="countCh"></select><button id="countSave" class="primary" style="margin-top:10px">Save channel</button><p id="countInfo"></p><div id="countFailed"></div></div>');
+  const get = id => document.getElementById(id);
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  async function show() {
+    const res = await fetch('/api/counting');
+    if (!res.ok) { get('countInfo').textContent = 'The bot is not connected to your server yet.'; return; }
+    const c = await res.json();
+    get('countCh').innerHTML = '<option value="">Off</option>' + c.channels.map(ch => '<option value="' + esc(ch.id) + '">#' + esc(ch.name) + '</option>').join('');
+    get('countCh').value = c.channelId;
+    get('countInfo').textContent = 'Current count: ' + c.current + '. Best: ' + c.best + '.';
+    get('countFailed').innerHTML = c.failed.map(f => '<div class="ticket-row">' + esc(f.tag) + '<button class="sm" data-id="' + esc(f.id) + '">Let them back in</button></div>').join('');
+  }
+  get('countSave').onclick = async () => { await post('/api/counting', { channelId: get('countCh').value }); notify('Saved'); show(); };
+  get('countFailed').onclick = async e => {
+    if (!e.target.dataset.id) return;
+    const res = await post('/api/counting/unlock', { userId: e.target.dataset.id });
+    notify(res.ok ? 'Unlocked' : 'Could not unlock'); show();
+  };
+  get('tab-panel').addEventListener('click', show);
 })();
 </script>
 </body>
