@@ -1867,6 +1867,13 @@ app.post('/api/extra-settings', (req, res) => {
   res.json({ ok: true });
 });
 
+setTimeout(async () => {
+  try {
+    const r = await fetch('https://discord.com/api/v10/users/@me', { headers: { Authorization: 'Bot ' + process.env.BOT_TOKEN }, signal: AbortSignal.timeout(10000) });
+    console.log('CHECK status', r.status, 'retry-after', r.headers.get('retry-after'), 'ready', client.isReady(), 'server found', client.guilds.cache.has(process.env.GUILD_ID));
+  } catch (e) { console.log('CHECK failed', e.message); }
+}, 30000);
+
 app.listen(process.env.PORT || 3001, () => {
   console.log(`Ticket Dashboard live at http://localhost:${process.env.PORT || 3001}`);
 });
