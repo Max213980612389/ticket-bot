@@ -4,6 +4,7 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
   const fresh = () => ({ channelId: '', current: 0, lastUserId: '', lastMessageId: '', best: 0, failed: [], rulesMessageId: '' });
   const load = () => ({ ...fresh(), ...getConfig().counting });
   const store = counting => saveConfig({ ...getConfig(), counting });
+  const limit = (job, step) => Promise.race([job, new Promise((_, fail) => setTimeout(() => fail(new Error(step + ' took too long')), 15000))]);
   const slowmode = (id, seconds) => client.channels.cache.get(id)?.setRateLimitPerUser(seconds).catch(e => console.error('Slowmode:', e.message));
   client.once(Events.ClientReady, () => slowmode(load().channelId, 60));
   const block = (channel, userId, value) => channel.permissionOverwrites.edit(userId, {
@@ -83,11 +84,13 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
 
       const embed = new EmbedBuilder().setTitle('Counting rules').setDescription(text).setColor(0x8a5a3b);
       // plain text if the bot is not allowed to send embeds
-      const sent = await channel.send({ embeds: [embed] }).catch(() => channel.send(`**Counting rules**\n${text}`));
+      console.log('Rules: sending');
+      const sent = await limit(channel.send({ embeds: [embed] }).catch(() => channel.send(`**Counting rules**\n${text}`)), 'Sending');
+      console.log('Rules: sent, now pinning');
       const oldId = load().rulesMessageId;
       store({ ...load(), rulesMessageId: sent.id });
-      if (oldId) await channel.messages.unpin(oldId).catch(() => {});
-      const pinned = await sent.pin().then(() => true).catch(e => { console.error('Pin:', e.message); return false; });
+      if (oldId) await limit(channel.messages.unpin(oldId), 'Unpinning').catch(() => {});
+      const pinned = await limit(sent.pin(), 'Pinning').then(() => true).catch(e => { console.error('Pin:', e.message); return false; });
       res.json({ pinned });
     } catch (e) {
       console.error('Rules:', e.message);
