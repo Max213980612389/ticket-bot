@@ -1838,6 +1838,8 @@ app.post('/api/moderate', async (req, res) => {
 
 require('./extras')({ app, client, getConfig, saveConfig, getTicketsDb, saveTicketsDb, getLogsDb, buildPanelPayload, refreshTicketControlEmbed, addTicketLog });
 
+require('./counting')({ app, client, getConfig, saveConfig });
+
 app.listen(process.env.PORT || 3001, () => {
   console.log(`Ticket Dashboard live at http://localhost:${process.env.PORT || 3001}`);
 });
