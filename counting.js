@@ -4,6 +4,8 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
   const fresh = () => ({ channelId: '', current: 0, lastUserId: '', lastMessageId: '', best: 0, failed: [], rulesMessageId: '' });
   const load = () => ({ ...fresh(), ...getConfig().counting });
   const store = counting => saveConfig({ ...getConfig(), counting });
+  const slowmode = (id, seconds) => client.channels.cache.get(id)?.setRateLimitPerUser(seconds).catch(e => console.error('Slowmode:', e.message));
+  client.once(Events.ClientReady, () => slowmode(load().channelId, 60));
   const block = (channel, userId, value) => channel.permissionOverwrites.edit(userId, {
     SendMessages: value, SendMessagesInThreads: value, CreatePublicThreads: value, CreatePrivateThreads: value
   });
@@ -17,10 +19,6 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
     try {
       const expected = c.current + 1;
       if (Number(text) === expected) {
-        if (message.author.id === c.lastUserId) {
-          await message.react('\u26A0\uFE0F');
-          return await message.reply('Let someone else count the next one.');
-        }
         store({ ...c, current: expected, lastUserId: message.author.id, lastMessageId: message.id, best: Math.max(c.best, expected) });
         return await message.react('\u2705');
       }
@@ -71,6 +69,8 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
     const channelId = String(req.body.channelId || '');
     const c = load();
     if (channelId !== c.channelId) store({ ...fresh(), channelId, failed: c.failed });
+    if (c.channelId && c.channelId !== channelId) slowmode(c.channelId, 0);
+    slowmode(channelId, 60);
     res.json({ ok: true });
   });
 
