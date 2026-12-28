@@ -571,8 +571,9 @@ async function applyUnclaimPermissions(guild, channel, ticket) {
   if (ticket.claimedById && ticket.claimedById !== ticket.creatorId && !(ticket.addedUserIds || []).includes(ticket.claimedById)) {
     await channel.permissionOverwrites.delete(ticket.claimedById).catch(() => {});
   }
-  if (cfg.ticketCategoryId && guild.channels.cache.get(cfg.ticketCategoryId)?.type === ChannelType.GuildCategory) {
-    await channel.setParent(cfg.ticketCategoryId, { lockPermissions: false }).catch(() => {});
+  const home = cfg.extra?.categoryParents?.[ticket.categoryId] || cfg.ticketCategoryId;
+  if (home && guild.channels.cache.get(home)?.type === ChannelType.GuildCategory) {
+    await channel.setParent(home, { lockPermissions: false }).catch(() => {});
   }
 }
 
@@ -603,6 +604,19 @@ function findCategoryById(cfg, categoryId) {
   return null;
 }
 
+function checkTicketRules(cfg, db, user, categoryId) {
+  const x = cfg.extra || {};
+  if (x.paused) throw new Error('New tickets are closed right now. Please try again later.');
+  const days = Number(x.minAccountDays) || 0;
+  if (days && Date.now() - user.createdTimestamp < days * 86400000) {
+    throw new Error(`Your Discord account must be at least ${days} day(s) old to open a ticket.`);
+  }
+  const wait = (Number(x.cooldownMinutes) || 0) * 60000;
+  const mine = [...Object.values(db.open), ...db.closed].filter(t => t.creatorId === user.id && (cfg.extra?.limitMode !== 'category' || t.categoryId === categoryId));
+  const left = wait - (Date.now() - Math.max(0, ...mine.map(t => Date.parse(t.createdAt))));
+  if (wait && left > 0) throw new Error(`Please wait ${Math.ceil(left / 60000)} more minute(s) before opening another ticket.`);
+}
+
 async function createTicketChannel(guild, user, categoryId, modalAnswers = []) {
   const cfg = getConfig();
   const db = getTicketsDb();
@@ -612,6 +626,7 @@ async function createTicketChannel(guild, user, categoryId, modalAnswers = []) {
     throw new Error(`You are blacklisted from creating tickets. Reason: ${bl.reason || 'No reason provided'}`);
   }
 
+  checkTicketRules(cfg, db, user, categoryId);
   const openList = Object.values(db.open);
   const globalLimit = Math.max(1, Number(cfg.maxOpenGlobal) || 50);
   if (openList.length >= globalLimit) {
@@ -675,9 +690,8 @@ async function createTicketChannel(guild, user, categoryId, modalAnswers = []) {
     }
   });
 
-  const parentCat = cfg.ticketCategoryId && guild.channels.cache.get(cfg.ticketCategoryId)?.type === ChannelType.GuildCategory
-    ? cfg.ticketCategoryId
-    : null;
+  const wanted = cfg.extra?.categoryParents?.[categoryId] || cfg.ticketCategoryId;
+  const parentCat = wanted && guild.channels.cache.get(wanted)?.type === ChannelType.GuildCategory ? wanted : null;
 
   const channel = await guild.channels.create({
     name: channelName,
@@ -1839,6 +1853,19 @@ app.post('/api/moderate', async (req, res) => {
 require('./extras')({ app, client, getConfig, saveConfig, getTicketsDb, saveTicketsDb, getLogsDb, buildPanelPayload, refreshTicketControlEmbed, addTicketLog });
 
 require('./counting')({ app, client, getConfig, saveConfig });
+
+app.get('/api/extra-settings', (req, res) => res.json(getConfig().extra || {}));
+app.post('/api/extra-settings', (req, res) => {
+  const b = req.body || {};
+  saveConfig({ ...getConfig(), extra: {
+    categoryParents: b.categoryParents || {},
+    limitMode: b.limitMode === 'category' ? 'category' : 'total',
+    paused: !!b.paused,
+    cooldownMinutes: Math.max(0, Number(b.cooldownMinutes) || 0),
+    minAccountDays: Math.max(0, Number(b.minAccountDays) || 0)
+  } });
+  res.json({ ok: true });
+});
 
 app.listen(process.env.PORT || 3001, () => {
   console.log(`Ticket Dashboard live at http://localhost:${process.env.PORT || 3001}`);
