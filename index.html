@@ -966,5 +966,20 @@
   get('tab-panel').addEventListener('click', show);
 })();
 </script>
+<script>
+(() => {
+  const info = document.getElementById('countInfo');
+  if (!info) return;
+  info.insertAdjacentHTML('afterend', '<label>Continue from (last correct number)</label><input type="number" id="countNum" min="0" placeholder="70"><button id="countSet" style="margin:8px 0">Set count</button>');
+  document.getElementById('countSet').onclick = async () => {
+    const value = document.getElementById('countNum').value;
+    if (value === '') return notify('Type a number first');
+    const res = await fetch('/api/counting/set', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: value }) });
+    const data = await res.json();
+    notify(res.ok ? 'Count set' : data.error);
+    if (res.ok) document.getElementById('tab-panel').click();
+  };
+})();
+</script>
 </body>
 </html>

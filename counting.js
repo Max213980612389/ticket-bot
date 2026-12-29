@@ -98,6 +98,16 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
     }
   });
 
+  app.post('/api/counting/set', async (req, res) => {
+    const n = Number(req.body.number);
+    const channel = client.channels.cache.get(load().channelId);
+    if (!channel) return res.status(400).json({ error: 'Save a counting channel first' });
+    if (!Number.isSafeInteger(n) || n < 0) return res.status(400).json({ error: 'Enter a whole number' });
+    store({ ...load(), current: n, lastUserId: '', lastMessageId: '', best: Math.max(load().best, n) });
+    res.json({ ok: true });
+    await channel.send(`The count was set to **${n}**. The next number is **${n + 1}**.`).catch(e => console.error('Counting:', e.message));
+  });
+
   app.post('/api/counting/unlock', async (req, res) => {
     try {
       const channel = client.channels.cache.get(load().channelId);
