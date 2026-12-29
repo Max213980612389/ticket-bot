@@ -20,10 +20,6 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
     try {
       const expected = c.current + 1;
       if (Number(text) === expected) {
-        if (message.author.id === c.lastUserId) {
-          await message.react('\u26A0\uFE0F');
-          return await message.reply('Let someone else count the next one.');
-        }
         store({ ...c, current: expected, lastUserId: message.author.id, lastMessageId: message.id, best: Math.max(c.best, expected) });
         return await message.react('\u2705');
       }
