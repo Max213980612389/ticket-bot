@@ -911,7 +911,7 @@
   const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   get('countRules').value = [
     'Count up one number at a time, starting at 1.',
-    'You can send one number every minute.',
+    'You can only send one number, then someone else has to go.',
     'If you send the wrong number, the count restarts and you are blocked from sending messages in this channel.'
   ].join('\n');
   const preview = () => { get('countPreview').textContent = get('countRules').value; };
@@ -964,6 +964,46 @@
     notify(res.ok ? 'Ticket rules saved' : 'Could not save');
   };
   get('tab-panel').addEventListener('click', show);
+})();
+</script>
+<script>
+(() => {
+  const info = document.getElementById('countInfo');
+  if (!info) return;
+  info.insertAdjacentHTML('afterend', '<label>Continue from (last correct number)</label><input type="number" id="countNum" min="0" placeholder="70"><button id="countSet" style="margin:8px 0">Set count</button><label>Bot count (how many numbers to send fast)</label><input type="number" id="countBurstAmount" min="1" max="1000" placeholder="10"><button id="countBurstBtn" class="primary" style="margin:8px 0">Send numbers</button>');
+  document.getElementById('countSet').onclick = async () => {
+    const value = document.getElementById('countNum').value;
+    if (value === '') return notify('Type a number first');
+    const res = await fetch('/api/counting/set', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: value }) });
+    const data = await res.json();
+    notify(res.ok ? 'Count set' : data.error);
+    if (res.ok) document.getElementById('tab-panel').click();
+  };
+  document.getElementById('countBurstBtn').onclick = async () => {
+    const amount = document.getElementById('countBurstAmount').value;
+    if (!amount || Number(amount) < 1) return notify('Type how many numbers to send');
+    const btn = document.getElementById('countBurstBtn');
+    btn.disabled = true;
+    const res = await fetch('/api/counting/burst', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount }) });
+    const data = await res.json();
+    notify(res.ok ? 'Bot is sending ' + data.amount + ' numbers...' : data.error);
+    btn.disabled = false;
+    if (res.ok) setTimeout(() => document.getElementById('tab-panel').click(), 1000);
+  };
+})();
+</script>
+<script>
+(() => {
+  const spot = document.getElementById('countInfo');
+  if (!spot) return;
+  spot.insertAdjacentHTML('afterend', '<label>Bot counts (how many numbers)</label><input type="number" id="autoAmount" min="1" max="100" placeholder="10"><button id="autoStart" style="margin:8px 8px 8px 0">Start</button><button id="autoStop" class="danger">Stop</button>');
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  document.getElementById('autoStart').onclick = async () => {
+    const res = await post('/api/counting/auto', { amount: document.getElementById('autoAmount').value });
+    const data = await res.json();
+    notify(res.ok ? 'Counting started' : data.error);
+  };
+  document.getElementById('autoStop').onclick = async () => { await post('/api/counting/stop', {}); notify('Stopped'); };
 })();
 </script>
 </body>
