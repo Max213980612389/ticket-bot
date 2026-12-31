@@ -363,61 +363,7 @@ app.post('/api/logout', (req, res) => {
   res.json({ success: true });
 });
 
-const LOGIN_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ticket Control Center — Staff Login</title>
-  <script>console.log('%cWTF are you doing in here?', 'font-size:42px; font-weight:bold; color:#ff4d4d;');console.log('%cThere are no free admin powers down here. Close this and go drink a cappuccino.', 'font-size:16px;');</script>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #050a12; color: #f1f5f9; padding: 20px; }
-    .card { width: 100%; max-width: 390px; background: #0b1424; border: 1px solid #1b2a44; border-radius: 16px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
-    h1 { margin: 0 0 6px; font-size: 1.4rem; color: #06b6d4; }
-    p { margin: 0 0 20px; font-size: 0.86rem; color: #94a3b8; }
-    label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; font-weight: 600; }
-    input { width: 100%; background: #050a12; border: 1px solid #1b2a44; color: #f1f5f9; padding: 11px 13px; border-radius: 9px; margin-bottom: 14px; font-size: 0.95rem; outline: none; }
-    input:focus { border-color: #06b6d4; box-shadow: 0 0 10px rgba(6, 182, 212, 0.25); }
-    button { width: 100%; background: linear-gradient(135deg, #06b6d4, #0284c7); color: #031018; border: none; padding: 11px; border-radius: 9px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
-    .err { color: #fca5a5; font-size: 0.84rem; margin-top: 12px; display: none; text-align: center; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>Ticket desk</h1>
-    <p>Sign in to manage support tickets, panels, and transcripts.</p>
-    <form onsubmit="handleLogin(event)">
-      <label>Username</label>
-      <input type="text" id="user" required autocomplete="username" />
-      <label>Password</label>
-      <input type="password" id="pass" required autocomplete="current-password" />
-      <button type="submit" id="btn">Sign In</button>
-      <div class="err" id="errBox"></div>
-    </form>
-  </div>
-  <script>
-    async function handleLogin(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btn');
-      const errBox = document.getElementById('errBox');
-      btn.disabled = true; btn.textContent = 'Signing in...'; errBox.style.display = 'none';
-      try {
-        const res = await fetch('/api/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: document.getElementById('user').value.trim(), password: document.getElementById('pass').value })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Login failed');
-        window.location.reload();
-      } catch (err) {
-        errBox.textContent = err.message; errBox.style.display = 'block';
-        btn.disabled = false; btn.textContent = 'Sign In';
-      }
-    }
-  </script>
-</body>
-</html>`;
+const LOGIN_HTML = fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8');
 
 app.use((req, res, next) => {
   if (isAuthenticated(req)) return next();
