@@ -1107,6 +1107,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
           'Excessive yapping in a no-yapping zone. Third offence today.'
         ];
         const reason = reasons[Math.floor(Math.random() * reasons.length)];
+        // FAKE BAN DM
+        u.send('\u{1F528} **You have been banned from ' + interaction.guild.name + '.**\n**Reason:** ' + reason + '\n-# jk, this is a joke. You were not actually banned.').catch(() => {});
         return interaction.reply({ content: `🔨 **${u.username} has been banned from the server.**\n**Reason:** ${reason}\n-# jk, nobody was actually banned`, allowedMentions: { parse: [] } });
       }
 
