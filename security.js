@@ -40,7 +40,76 @@ module.exports = app => {
   app.disable('x-powered-by');
 
   // ========================================
-  // LOCK 2: BLOCK SUSPICIOUS SCANNER REQUESTS
+  // LOCK 2: REQUEST SIZE PROTECTION
+  // ========================================
+
+  app.use((req, res, next) => {
+    const length = Number(req.headers['content-length'] || 0);
+
+    if (Number.isFinite(length) && length > 1024 * 1024) {
+      console.warn('[SECURITY] Oversized request blocked:', req.ip);
+
+      return res.status(413).json({
+        error: 'Request too large.'
+      });
+    }
+
+    next();
+  });
+
+  // ========================================
+  // LOCK 3: SUSPICIOUS REQUEST PROTECTION
+  // ========================================
+
+  app.use((req, res, next) => {
+    const suspicious = [
+      /\0/,
+      /<script[\s>]/i
+    ];
+
+    const values = [
+      req.path,
+      req.originalUrl
+    ];
+
+    for (const value of values) {
+      if (suspicious.some(pattern => pattern.test(value))) {
+        console.warn('[SECURITY] Suspicious request blocked:', req.ip);
+
+        return res.status(400).json({
+          error: 'Invalid request.'
+        });
+      }
+    }
+
+    next();
+  });
+
+  // ========================================
+  // LOCK 4: ADDITIONAL SECURITY HEADERS
+  // ========================================
+
+  app.use((req, res, next) => {
+    res.set({
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'X-Permitted-Cross-Domain-Policies': 'none'
+    });
+
+    next();
+  });
+
+  // ========================================
+  // LOCK 5: PREVENT SERVER INFORMATION LEAKS
+  // ========================================
+
+  app.use((req, res, next) => {
+    res.removeHeader('X-Powered-By');
+    next();
+  });
+
+  // ========================================
+  // LOCK 6: BLOCK SUSPICIOUS SCANNER REQUESTS
   // ========================================
 
   app.use((req, res, next) => {
@@ -86,11 +155,10 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 3: SECURITY HEADERS
+  // LOCK 7: SECURITY HEADERS
   // ========================================
 
   app.use((req, res, next) => {
-
     res.set({
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
@@ -118,13 +186,11 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 4: ORIGIN PROTECTION
+  // LOCK 8: ORIGIN PROTECTION
   // ========================================
 
   app.use((req, res, next) => {
-
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-
       const origin = req.get('origin');
 
       if (!origin || !APP_ORIGIN) {
@@ -144,13 +210,12 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 5: API RATE LIMITING
+  // LOCK 9: API RATE LIMITING
   // ========================================
 
   const rateLimits = new Map();
 
   app.use('/api', (req, res, next) => {
-
     const ip = req.ip || 'unknown';
     const now = Date.now();
     const windowMs = 60 * 1000;
@@ -177,7 +242,7 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 6: DISABLE PASSWORD LOGIN
+  // LOCK 10: DISABLE PASSWORD LOGIN
   // ========================================
 
   app.all('/api/login', (req, res) => {
@@ -187,11 +252,10 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 7: OWNER-ONLY API ACCESS
+  // LOCK 11: OWNER-ONLY API ACCESS
   // ========================================
 
   app.use('/api', (req, res, next) => {
-
     if (req.path.toLowerCase().startsWith('/logout')) {
       return next();
     }
@@ -221,10 +285,11 @@ module.exports = app => {
 
   console.log('================================');
   console.log('[SECURITY] Security middleware loaded');
-  console.log('[SECURITY] Discord role changes blocked');
+  console.log('[SECURITY] Discord role modifications blocked');
   console.log('[SECURITY] Scanner paths blocked');
-  console.log('[SECURITY] Security headers enabled');
-  console.log('[SECURITY] Origin protection enabled');
+  console.log('[SECURITY] Request size protection enabled');
+  console.log('[SECURITY] Suspicious request protection enabled');
+  console.log('[SECURITY] Additional security headers enabled');
   console.log('[SECURITY] API rate limiting enabled');
   console.log('[SECURITY] Owner-only API enabled');
   console.log('================================');
