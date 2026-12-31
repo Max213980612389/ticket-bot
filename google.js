@@ -81,7 +81,7 @@ module.exports = (app, activeSessions) => {
       client_id: CONFIG.clientId,
       redirect_uri: REDIRECT_URL,
       response_type: 'code',
-      scope: 'openid email',
+      scope: 'openid email profile',
       prompt: 'select_account',
       state: state
     });
@@ -106,6 +106,7 @@ module.exports = (app, activeSessions) => {
       // Log them in (lasts 7 days, or until the bot restarts)
       const session = crypto.randomBytes(32).toString('hex');
       activeSessions.add(session);
+      (app.locals.staffNames ||= new Map()).set(session, user.name || user.email);
       setCookie(res, 'tb_session', session, 604800);
       res.redirect('/');
     } catch (error) {

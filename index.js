@@ -1730,6 +1730,7 @@ app.post('/api/unban', async (req, res) => {
   }
 });
 app.post('/api/moderate', async (req, res) => {
+  const staff = app.locals.staffNames?.get(parseCookies(req).tb_session) || 'Staff';
   const guild = client.guilds.cache.get(process.env.GUILD_ID);
   if (!guild) return res.status(503).json({ error: 'Guild not ready' });
 
@@ -1749,11 +1750,11 @@ app.post('/api/moderate', async (req, res) => {
         .setColor(0xf59e0b)
         .addFields(
           { name: 'Reason', value: cleanReason, inline: false },
-          { name: 'Warned By', value: 'Staff Web Dashboard', inline: true }
+          { name: 'Warned By', value: staff, inline: true }
         )
         .setTimestamp();
       const dmSent = await targetUser.send({ embeds: [dmEmbed] }).then(() => true).catch(() => false);
-      addTicketLog('User Warned', `${targetUser.tag} (${targetUser.id}) warned from dashboard. Reason: ${cleanReason}`, 'Staff Web Dashboard');
+      addTicketLog('User Warned', `${targetUser.tag} (${targetUser.id}) warned from dashboard. Reason: ${cleanReason}`, staff);
       return res.json({ success: true, message: `Warned ${targetUser.tag}.${dmSent ? ' DM sent!' : ' (DMs closed)'}` });
     }
 
@@ -1766,13 +1767,13 @@ app.post('/api/moderate', async (req, res) => {
         .setColor(0xf97316)
         .addFields(
           { name: 'Reason', value: cleanReason, inline: false },
-          { name: 'Kicked By', value: 'Staff Web Dashboard', inline: true }
+          { name: 'Kicked By', value: staff, inline: true }
         )
         .setTimestamp();
       const dmSent = await targetUser.send({ embeds: [dmEmbed] }).then(() => true).catch(() => false);
 
-      await targetMember.kick(`${cleanReason} | By Staff Web Dashboard`);
-      addTicketLog('User Kicked', `${targetUser.tag} (${targetUser.id}) kicked from dashboard. Reason: ${cleanReason}`, 'Staff Web Dashboard');
+      await targetMember.kick(`${cleanReason} | By ${staff}`);
+      addTicketLog('User Kicked', `${targetUser.tag} (${targetUser.id}) kicked from dashboard. Reason: ${cleanReason}`, staff);
       return res.json({ success: true, message: `Kicked ${targetUser.tag}.${dmSent ? ' DM sent!' : ' (DMs closed)'}` });
     }
 
@@ -1786,13 +1787,13 @@ app.post('/api/moderate', async (req, res) => {
         .setColor(0xef4444)
         .addFields(
           { name: 'Reason', value: cleanReason, inline: false },
-          { name: 'Banned By', value: 'Staff Web Dashboard', inline: true }
+          { name: 'Banned By', value: staff, inline: true }
         )
         .setTimestamp();
       const dmSent = await targetUser.send({ embeds: [dmEmbed] }).then(() => true).catch(() => false);
 
-      await guild.members.ban(userId, { reason: `${cleanReason} | By Staff Web Dashboard` });
-      addTicketLog('User Banned', `${targetUser.tag} (${targetUser.id}) banned from dashboard. Reason: ${cleanReason}`, 'Staff Web Dashboard');
+      await guild.members.ban(userId, { reason: `${cleanReason} | By ${staff}` });
+      addTicketLog('User Banned', `${targetUser.tag} (${targetUser.id}) banned from dashboard. Reason: ${cleanReason}`, staff);
       return res.json({ success: true, message: `Banned ${targetUser.tag}.${dmSent ? ' DM sent!' : ' (DMs closed)'}` });
     }
   } catch (err) {
