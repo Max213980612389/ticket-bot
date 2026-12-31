@@ -63,6 +63,20 @@ module.exports = ({ app, client, getConfig, saveConfig }) => {
     }
   });
 
+  // no links in the counting channel
+  const linkPattern = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|gg|io|co|xyz|me|tv|ly|app|dev|link)\b)/i;
+  const checkLink = async (channelId, messageId, userId, content) => {
+    if (channelId !== load().channelId || !linkPattern.test(content || '')) return;
+    const channel = client.channels.cache.get(channelId);
+    if (!channel || channel.guild.id !== process.env.GUILD_ID) return;
+    await channel.messages.delete(messageId).catch(e => console.error('Link delete:', e.message));
+    const member = await channel.guild.members.fetch(userId).catch(() => null);
+    const muted = await member?.timeout(60 * 60 * 1000, 'Link in counting channel').then(() => true).catch(e => console.error('Timeout:', e.message));
+    await channel.send(`<@${userId}> no links in here.${muted ? ' You are muted for 1 hour.' : ''}`).catch(() => {});
+  };
+  client.on(Events.MessageCreate, m => { if (!m.author.bot) checkLink(m.channelId, m.id, m.author.id, m.content); });
+  client.on('raw', ({ t, d }) => { if (t === 'MESSAGE_UPDATE' && d.author && !d.author.bot) checkLink(d.channel_id, d.id, d.author.id, d.content); });
+
   app.get('/api/counting', (req, res) => {
     const guild = client.guilds.cache.get(process.env.GUILD_ID);
     if (!guild) return res.status(503).json({ error: 'Bot not ready' });
