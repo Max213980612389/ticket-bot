@@ -1,57 +1,181 @@
-﻿const { REST } = require('discord.js');
-const OWNER = 'max@escapetsunamifordevelopers.com';
+﻿
+const { REST } = require('discord.js');
 
-// LOCK 1: this bot can never give out, create or edit roles
+const OWNER = 'max@escapetsunamifordevelopers.com';
+const APP_ORIGIN = process.env.APP_ORIGIN;
+
+// ==========================================
+// LOCK 1: BLOCK DISCORD ROLE MODIFICATIONS
+// ==========================================
+
 const originalRequest = REST.prototype.request;
+
 REST.prototype.request = function (options) {
-  const route = String(options.fullRoute);
-  const changes = String(options.method).toUpperCase() !== 'GET';
-  const roleChange = changes && (
-    /^\/guilds\/\d+\/roles/.test(route) ||
-    /^\/guilds\/\d+\/members\/\d+\/roles\//.test(route) ||
-    (/^\/guilds\/\d+\/members\/\d+$/.test(route) && options.body?.roles)
+  const route = String(options.fullRoute || '').split('?')[0];
+  const method = String(options.method || 'GET').toUpperCase();
+
+  const roleChange = !['GET', 'HEAD'].includes(method) && (
+    /^\/guilds\/\d+\/roles(?:\/|$)/i.test(route) ||
+    /^\/guilds\/\d+\/members\/\d+\/roles(?:\/|$)/i.test(route) ||
+    (
+      /^\/guilds\/\d+\/members\/\d+$/i.test(route) &&
+      options.body?.roles !== undefined
+    )
   );
+
   if (roleChange) {
-    console.warn('SECURITY: blocked a role change', route);
-    return Promise.reject(new Error('Role changes are blocked'));
+    console.warn('[SECURITY] Blocked Discord role modification:', route);
+    return Promise.reject(new Error('Role modifications are disabled.'));
   }
+
   return originalRequest.call(this, options);
 };
 
+// ==========================================
+// MAIN SECURITY MIDDLEWARE
+// ==========================================
+
 module.exports = app => {
+
   app.disable('x-powered-by');
 
+  // ========================================
+  // LOCK 2: SECURITY HEADERS
+  // ========================================
+
   app.use((req, res, next) => {
+
     res.set({
-      'Strict-Transport-Security': 'max-age=31536000',
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'same-origin',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+      'Content-Security-Policy':
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' https: data:; " +
+        "frame-ancestors 'none'; " +
+        "base-uri 'none'; " +
+        "object-src 'none'"
     });
 
-    const origin = req.headers.origin;
-    if (origin && !['GET', 'HEAD'].includes(req.method)) {
-      let host = '';
-      try { host = new URL(origin).host; } catch (e) {}
-      if (host !== req.headers.host) return res.status(403).send('Blocked');
+    if (req.secure) {
+      res.set(
+        'Strict-Transport-Security',
+        'max-age=31536000; includeSubDomains'
+      );
     }
 
-    const send = res.send.bind(res);
-    res.send = body => send(typeof body === 'string' && body.includes('handleLogin(')
-      ? body.replace(/<form onsubmit="handleLogin[\s\S]*?<\/form>/, '')
-      : body);
     next();
   });
 
-  app.all('/api/login', (req, res) => res.status(403).json({ error: 'Password login is turned off' }));
+  // ========================================
+  // LOCK 3: ORIGIN PROTECTION
+  // ========================================
 
-  // LOCK 2: every API call must come from the owner's Google session
+  app.use((req, res, next) => {
+
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+
+      const origin = req.get('origin');
+
+      if (!origin || !APP_ORIGIN) {
+        return res.status(403).send('Blocked');
+      }
+
+      try {
+        if (new URL(origin).origin !== new URL(APP_ORIGIN).origin) {
+          return res.status(403).send('Blocked');
+        }
+      } catch {
+        return res.status(403).send('Blocked');
+      }
+    }
+
+    next();
+  });
+
+  // ========================================
+  // LOCK 4: API RATE LIMITING
+  // ========================================
+
+  const rateLimits = new Map();
+
   app.use('/api', (req, res, next) => {
-    if (req.path.toLowerCase().startsWith('/logout')) return next();
-    const token = (req.headers.cookie || '').match(/(?:^|; )tb_session=([a-f0-9]+)/)?.[1];
-    if (app.locals.staffEmails?.get(token) !== OWNER) return res.status(401).json({ error: 'Unauthorized' });
+
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    const windowMs = 60 * 1000;
+    const maxRequests = 120;
+
+    let entry = rateLimits.get(ip);
+
+    if (!entry || now - entry.start >= windowMs) {
+      entry = { start: now, count: 0 };
+    }
+
+    entry.count++;
+    rateLimits.set(ip, entry);
+
+    if (entry.count > maxRequests) {
+      res.set('Retry-After', '60');
+
+      return res.status(429).json({
+        error: 'Too many requests. Try again later.'
+      });
+    }
+
     next();
   });
+
+  // ========================================
+  // LOCK 5: REMOVE OLD PASSWORD LOGIN
+  // ========================================
+
+  app.all('/api/login', (req, res) => {
+    return res.status(403).json({
+      error: 'Password login is turned off.'
+    });
+  });
+
+  // ========================================
+  // LOCK 6: OWNER-ONLY API ACCESS
+  // ========================================
+
+  app.use('/api', (req, res, next) => {
+
+    if (req.path.toLowerCase().startsWith('/logout')) {
+      return next();
+    }
+
+    const token = (req.headers.cookie || '')
+      .match(/(?:^|;\s*)tb_session=([a-f0-9]+)/i)?.[1];
+
+    const email = app.locals.staffEmails?.get(token);
+
+    if (
+      typeof email !== 'string' ||
+      email.toLowerCase() !== OWNER.toLowerCase()
+    ) {
+      console.warn(
+        '[SECURITY] Unauthorized API request:',
+        req.method,
+        req.path
+      );
+
+      return res.status(401).json({
+        error: 'Unauthorized'
+      });
+    }
+
+    next();
+  });
+
+  console.log('[SECURITY] Security middleware loaded.');
+  console.log('[SECURITY] Discord role modifications blocked.');
+  console.log('[SECURITY] Owner-only API protection enabled.');
+  console.log('[SECURITY] API rate limiting enabled.');
+
 };
