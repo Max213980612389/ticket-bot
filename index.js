@@ -24,6 +24,7 @@ const {
 } = require('discord.js');
 
 const app = express();
+require('./security')(app);
 app.use(express.json({ limit: '10mb' }));
 
 // ==================== UptimeRobot Keep-Alive ====================
@@ -368,6 +369,7 @@ const LOGIN_HTML = `<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ticket Control Center — Staff Login</title>
+  <script>console.log('%cWTF are you doing in here?', 'font-size:42px; font-weight:bold; color:#ff4d4d;');console.log('%cThere are no free admin powers down here. Close this and go drink a cappuccino.', 'font-size:16px;');</script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #050a12; color: #f1f5f9; padding: 20px; }
