@@ -324,43 +324,83 @@ app.post('/t/:token', (req, res) => {
 });
 
 // ==================== Staff Login Gate ====================
-const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASS = process.env.ADMIN_PASS || 'tickets2026';
+// Google OAuth is the only supported dashboard login method.
 const activeSessions = new Set();
 require('./google')(app, activeSessions);
 
 function parseCookies(req) {
   const list = {};
-  const rc = req.headers.cookie;
-  if (!rc) return list;
-  rc.split(';').forEach(cookie => {
-    const parts = cookie.split('=');
-    list[parts.shift().trim()] = decodeURI(parts.join('='));
-  });
+  const header = req.headers.cookie;
+  if (!header) return list;
+
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator < 0) continue;
+
+    const name = part.slice(0, separator).trim();
+    const value = part.slice(separator + 1).trim();
+
+    try {
+      list[name] = decodeURIComponent(value);
+    } catch {
+      // Ignore malformed cookie values rather than trusting them.
+    }
+  }
+
   return list;
 }
 
-function isAuthenticated(req) {
-  const cookies = parseCookies(req);
-  return cookies.tb_session && activeSessions.has(cookies.tb_session);
+function removeSession(session) {
+  if (!session) return;
+
+  activeSessions.delete(session);
+  app.locals.staffEmails?.delete(session);
+  app.locals.staffNames?.delete(session);
+  app.locals.staffSessionExpiry?.delete(session);
 }
 
-app.post('/api/login', (req, res) => {
-  const { username, password } = req.body || {};
-  if (username === ADMIN_USER && password === ADMIN_PASS) {
-    const token = crypto.randomBytes(32).toString('hex');
-    activeSessions.add(token);
-    res.setHeader('Set-Cookie', `tb_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800`);
-    return res.json({ success: true });
+function isAuthenticated(req) {
+  const session = parseCookies(req).tb_session;
+  if (!session || !activeSessions.has(session)) return false;
+
+  const email = app.locals.staffEmails?.get(session);
+  const expiresAt = app.locals.staffSessionExpiry?.get(session);
+
+  // A valid dashboard session must have a matching Google identity
+  // and an unexpired server-side expiration timestamp.
+  if (
+    typeof email !== 'string' ||
+    !email ||
+    !Number.isFinite(expiresAt) ||
+    expiresAt <= Date.now()
+  ) {
+    removeSession(session);
+    return false;
   }
-  return res.status(401).json({ error: 'Invalid username or password' });
+
+  return true;
+}
+
+// Disable the old username/password login endpoint.
+// Dashboard access must go through the Google OAuth flow.
+app.post('/api/login', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.status(410).json({
+    error: 'Password login is disabled. Please use Continue with Google.'
+  });
 });
 
+// Invalidate the server-side session and clear the browser cookie.
 app.post('/api/logout', (req, res) => {
-  const cookies = parseCookies(req);
-  if (cookies.tb_session) activeSessions.delete(cookies.tb_session);
-  res.setHeader('Set-Cookie', 'tb_session=; HttpOnly; Path=/; Max-Age=0');
-  res.json({ success: true });
+  const session = parseCookies(req).tb_session;
+  removeSession(session);
+
+  res.append(
+    'Set-Cookie',
+    'tb_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0'
+  );
+  res.set('Cache-Control', 'no-store');
+  return res.json({ success: true });
 });
 
 const LOGIN_HTML = fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8');
