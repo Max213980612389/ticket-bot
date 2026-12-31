@@ -40,7 +40,53 @@ module.exports = app => {
   app.disable('x-powered-by');
 
   // ========================================
-  // LOCK 2: SECURITY HEADERS
+  // LOCK 2: BLOCK SUSPICIOUS SCANNER REQUESTS
+  // ========================================
+
+  app.use((req, res, next) => {
+    const method = req.method.toUpperCase();
+
+    if (['TRACE', 'TRACK', 'CONNECT'].includes(method)) {
+      console.warn('[SECURITY] Blocked HTTP method:', method);
+      return res.status(405).send('Method Not Allowed');
+    }
+
+    let pathname;
+
+    try {
+      pathname = decodeURIComponent(req.path).toLowerCase();
+    } catch {
+      return res.status(400).send('Invalid request');
+    }
+
+    const blockedPaths = [
+      /^\/\.env(?:\/|$)/,
+      /^\/\.git(?:\/|$)/,
+      /^\/\.svn(?:\/|$)/,
+      /^\/wp-admin(?:\/|$)/,
+      /^\/wp-login\.php$/,
+      /^\/phpmyadmin(?:\/|$)/,
+      /^\/server-status$/,
+      /^\/actuator(?:\/|$)/,
+      /^\/\.well-known\/.*\.env$/
+    ];
+
+    const blockedFiles =
+      /\.(?:bak|backup|old|orig|sql|dump|log|ini)$/i;
+
+    if (
+      blockedPaths.some(pattern => pattern.test(pathname)) ||
+      blockedFiles.test(pathname)
+    ) {
+      console.warn('[SECURITY] Blocked suspicious path:', pathname);
+      return res.status(404).send('Not Found');
+    }
+
+    next();
+  });
+
+  // ========================================
+  // LOCK 3: SECURITY HEADERS
   // ========================================
 
   app.use((req, res, next) => {
@@ -72,7 +118,7 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 3: ORIGIN PROTECTION
+  // LOCK 4: ORIGIN PROTECTION
   // ========================================
 
   app.use((req, res, next) => {
@@ -98,7 +144,7 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 4: API RATE LIMITING
+  // LOCK 5: API RATE LIMITING
   // ========================================
 
   const rateLimits = new Map();
@@ -131,7 +177,7 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 5: REMOVE OLD PASSWORD LOGIN
+  // LOCK 6: DISABLE PASSWORD LOGIN
   // ========================================
 
   app.all('/api/login', (req, res) => {
@@ -141,7 +187,7 @@ module.exports = app => {
   });
 
   // ========================================
-  // LOCK 6: OWNER-ONLY API ACCESS
+  // LOCK 7: OWNER-ONLY API ACCESS
   // ========================================
 
   app.use('/api', (req, res, next) => {
@@ -173,9 +219,14 @@ module.exports = app => {
     next();
   });
 
-  console.log('[SECURITY] Security middleware loaded.');
-  console.log('[SECURITY] Discord role modifications blocked.');
-  console.log('[SECURITY] Owner-only API protection enabled.');
-  console.log('[SECURITY] API rate limiting enabled.');
+  console.log('================================');
+  console.log('[SECURITY] Security middleware loaded');
+  console.log('[SECURITY] Discord role changes blocked');
+  console.log('[SECURITY] Scanner paths blocked');
+  console.log('[SECURITY] Security headers enabled');
+  console.log('[SECURITY] Origin protection enabled');
+  console.log('[SECURITY] API rate limiting enabled');
+  console.log('[SECURITY] Owner-only API enabled');
+  console.log('================================');
 
 };
