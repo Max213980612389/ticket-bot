@@ -2,9 +2,9 @@
 const crypto = require('crypto');
 
 const CONFIG = {
-  website: 'https://tickets.cappuccinocafe.net',
+  website: process.env.RUN_LOCAL ? 'http://localhost:3001' : 'https://tickets.cappuccinocafe.net',
 
-  clientId: '944594297201-mgrisskulh76knmrb35ukvldagmk3ult.apps.googleusercontent.com',
+  clientId: '944594297201-5l6gjlm34eb44usltcusi5tvqh8dlo8p.apps.googleusercontent.com',
 
   allowedEmails: [
     'max@escapetsunamifordevelopers.com'
@@ -70,7 +70,7 @@ async function getGoogleUser(code, verifier) {
   );
 
   if (!tokenReply.ok) {
-    throw new Error('Google token exchange failed');
+    throw new Error('Google token exchange failed: ' + await tokenReply.text());
   }
 
   const token = await tokenReply.json();

@@ -193,17 +193,9 @@ module.exports = app => {
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       const origin = req.get('origin');
 
-      if (!origin || !APP_ORIGIN) {
-        return res.status(403).send('Blocked');
-      }
-
-      try {
-        if (new URL(origin).origin !== new URL(APP_ORIGIN).origin) {
-          return res.status(403).send('Blocked');
-        }
-      } catch {
-        return res.status(403).send('Blocked');
-      }
+      let host = '';
+      try { host = new URL(origin).host; } catch {}
+      if (host !== req.get('host')) return res.status(403).send('Blocked');
     }
 
     next();
@@ -266,6 +258,7 @@ module.exports = app => {
     const email = app.locals.staffEmails?.get(token);
 
     if (
+      !(app.locals.staffSessionExpiry?.get(token) > Date.now()) ||
       typeof email !== 'string' ||
       email.toLowerCase() !== OWNER.toLowerCase()
     ) {
