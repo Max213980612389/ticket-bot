@@ -24,6 +24,7 @@ const {
 } = require('discord.js');
 
 const app = express();
+require('./ipban')(app);
 require('./security')(app);
 app.use(express.json({ limit: '10mb' }));
 
