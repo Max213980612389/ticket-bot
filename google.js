@@ -173,6 +173,7 @@ module.exports = (app, activeSessions) => {
   // Google callback.
   app.get('/auth/google/callback', async (req, res) => {
     const fail = () => {
+      console.warn('SIGNIN failed:', 'host', req.get('host'), 'cookie', String(req.headers.cookie||'').includes('g_state='), 'known state', !!app.locals.googleStates?.has(req.query.state), 'google error', req.query.error);
       clearCookie(res, 'g_state');
       return res.status(403).type('text').send(
         'Sign-in failed. Please try again.'
